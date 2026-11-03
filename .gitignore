@@ -1,0 +1,24 @@
+# Unreal generated
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Build/
+Plugins/**/Binaries/
+Plugins/**/Intermediate/
+
+# Large third-party sample assets (re-download from Epic)
+Content/EchoContent/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.sln
+*.suo
+*.VC.db
+*.opensdf
+*.opendb
+*.sdf
+*.pdb
+*.DotSettings.user
