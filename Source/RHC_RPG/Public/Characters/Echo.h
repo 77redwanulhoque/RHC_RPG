@@ -14,6 +14,7 @@ class UGroomComponent;
 
 class AItem;
 class UAnimMontage;
+class AWeapon;
 
 
 UCLASS()
@@ -38,13 +39,24 @@ protected:
 	void EKeyPressed();
 	void Attack();
 	
-	//Play Montage Function
+	//Play  Attack Montage Function
 	
 	void PlayAttackMontage();
 	UFUNCTION(BlueprintCallable)
 	void AttackEnd();
 	bool CanAttack();
 	
+	//Play  Equip Montage Function
+	void PlayEquipMontage( FName SectionName);
+	bool CanUnequip();
+	bool CanEquip();
+	
+	UFUNCTION(BlueprintCallable)
+	void DisarmWeapon();
+	UFUNCTION(BlueprintCallable)
+	void ArmWeapon();
+	UFUNCTION(BlueprintCallable)
+	void FinishedEquipping();
 	
 	
 private:
@@ -73,11 +85,15 @@ private:
 	UPROPERTY(VisibleInstanceOnly, Category = Overlaps)
 	AItem* OverlappedItem;
 	
+	UPROPERTY(VisibleInstanceOnly, Category = Weapon)
+	AWeapon* EquippedWeapon;
+	
 	//Animation Montages
 	
 	UPROPERTY(EditDefaultsOnly, Category=Montage)
 	UAnimMontage* AttackMontage;
-	
+	UPROPERTY(EditDefaultsOnly, Category=Montage)
+	UAnimMontage* EquipMontage;
 	
 	
 public:

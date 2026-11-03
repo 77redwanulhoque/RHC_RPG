@@ -80,7 +80,7 @@ void AEcho::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 
 void AEcho::MoveForward(float AxisValue)
 {
-	if (ActionState==ECharacterActionState::EAS_Attacking) return;
+	if (ActionState!=ECharacterActionState::EAS_UnOccupied) return;
 	if (Controller && (AxisValue != 0.0f))
 	{
 		//finding out which way is the camera looking
@@ -93,7 +93,7 @@ void AEcho::MoveForward(float AxisValue)
 
 void AEcho::MoveRight(float AxisValue)
 {
-	if (ActionState==ECharacterActionState::EAS_Attacking) return;
+	if (ActionState!=ECharacterActionState::EAS_UnOccupied) return;
 	if (Controller && (AxisValue != 0.0f))
 	{
 		//finding out which way is right	
@@ -117,12 +117,31 @@ void AEcho::LookUp(float AxisValue)
 void AEcho::EKeyPressed()
 {
 	AWeapon* OverlappingWeapon=Cast<AWeapon>(OverlappedItem);
-	UE_LOG(LogTemp, Warning, TEXT("Sword Equipped"));
+	
 	if (OverlappingWeapon)
 	{
-	 OverlappingWeapon->EquiItem(GetMesh(), FName("S_r_sword"));
-	 CharacterStates=ECharacterStates::ECS_EquippedOneHandedWeapon;
-    			
+		OverlappingWeapon->EquiItem(GetMesh(), FName("S_r_sword"));
+		CharacterStates = ECharacterStates::ECS_EquippedOneHandedWeapon;
+		EquippedWeapon = OverlappingWeapon;
+		OverlappedItem = nullptr;   // stop treating the held sword as a pickup
+		UE_LOG(LogTemp, Warning, TEXT("Sword Equipped"));
+	}
+	else
+	{
+		if (CanUnequip())
+		{
+			PlayEquipMontage(FName("UnEquip"));
+			CharacterStates=ECharacterStates::ECS_Unequipped;
+			ActionState=ECharacterActionState::EAS_Equipping;
+			UE_LOG(LogTemp, Warning, TEXT("EQUIP MONTAGE Played"));
+		}
+		else if (CanEquip())
+		{
+			PlayEquipMontage(FName("Equip"));
+			CharacterStates=ECharacterStates::ECS_EquippedOneHandedWeapon;
+			ActionState=ECharacterActionState::EAS_Equipping;
+			UE_LOG(LogTemp, Warning, TEXT("UNEQUIP MONTAGE Played"));
+		}
 	}
 		
 	
@@ -142,6 +161,25 @@ bool AEcho::CanAttack()
 	return ActionState==ECharacterActionState::EAS_UnOccupied && CharacterStates!=ECharacterStates::ECS_Unequipped;	
 }
 
+
+
+bool AEcho::CanUnequip()
+{
+	return	ActionState==ECharacterActionState::EAS_UnOccupied && 
+			CharacterStates!=ECharacterStates::ECS_Unequipped;
+			
+}
+
+bool AEcho::CanEquip()
+{
+	return	ActionState==ECharacterActionState::EAS_UnOccupied &&
+			CharacterStates==ECharacterStates::ECS_Unequipped&&
+			EquippedWeapon;		
+}
+
+
+
+//Attack Montage
 void AEcho::PlayAttackMontage()
 {
 	UAnimInstance* AnimInstance=GetMesh()->GetAnimInstance();
@@ -162,6 +200,41 @@ void AEcho::PlayAttackMontage()
 		}
 		AnimInstance->Montage_JumpToSection(SectionName,AttackMontage);
 	}
+}
+
+// Equip or Unequip Montage
+void AEcho::PlayEquipMontage(FName SectionName)
+{
+	UAnimInstance* AnimInstance=GetMesh()->GetAnimInstance();
+	if (AnimInstance && EquipMontage)
+	{
+		AnimInstance->Montage_Play(EquipMontage);
+		AnimInstance->Montage_JumpToSection(SectionName,EquipMontage);
+		
+	}
+}
+void AEcho::DisarmWeapon()
+{
+	if (EquippedWeapon)
+	{
+		EquippedWeapon->AttachMeshToSocket(GetMesh(),FName("S_SpineSword"));
+		
+	}
+		
+}
+
+void AEcho::ArmWeapon()
+{
+	if (EquippedWeapon)
+	{
+		EquippedWeapon->AttachMeshToSocket(GetMesh(),FName("S_r_sword"));
+	}
+}
+
+void AEcho::FinishedEquipping()
+{
+	ActionState=ECharacterActionState::EAS_UnOccupied;
+
 }
 
 void AEcho::AttackEnd()

@@ -4,10 +4,15 @@
 #include "Items/Weapons/Weapon.h"
 #include "Characters/Echo.h"
 
-void AWeapon::EquiItem(USceneComponent* InParent, FName InSocketName)
+void AWeapon::AttachMeshToSocket(USceneComponent* InParent, FName InSocketName)
 {
 	FAttachmentTransformRules TransformRules(EAttachmentRule::SnapToTarget,true);
 	ItemMesh->AttachToComponent(InParent,TransformRules,InSocketName);
+}
+
+void AWeapon::EquiItem(USceneComponent* InParent, FName InSocketName)
+{
+	AttachMeshToSocket(InParent, InSocketName);
 	ItemState=EItemState::EIS_Equippeed;
 }
 

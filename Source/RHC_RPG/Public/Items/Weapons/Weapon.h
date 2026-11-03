@@ -15,7 +15,7 @@ class RHC_RPG_API AWeapon : public AItem
 	GENERATED_BODY()
 	
 public:
-	
+	void AttachMeshToSocket(USceneComponent* InParent, FName InSocketName);
 	void EquiItem(USceneComponent* InParent, FName InSocketName);
 	
 protected:
