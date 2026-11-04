@@ -3,6 +3,29 @@
 
 #include "Items/Weapons/Weapon.h"
 #include "Characters/Echo.h"
+#include "Kismet/GameplayStatics.h"
+#include "Components/SphereComponent.h"
+#include "Components/BoxComponent.h"
+#include "Kismet/KismetSystemLibrary.h"
+
+AWeapon::AWeapon()
+{
+	//Collision Box
+	WeaponCollisionBox=CreateDefaultSubobject<UBoxComponent>(TEXT("WeaponCollisionBox"));
+	WeaponCollisionBox->SetupAttachment(GetRootComponent());
+	WeaponCollisionBox->SetCollisionEnabled(ECollisionEnabled::NoCollision );
+	WeaponCollisionBox->SetCollisionResponseToAllChannels(ECR_Overlap);
+	WeaponCollisionBox->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn,ECollisionResponse::ECR_Ignore);
+	//Blade Start &  End for box trace
+	BladeStartLocation=CreateDefaultSubobject<USceneComponent>(TEXT("StartLocation"));
+	BladeStartLocation->SetupAttachment(GetRootComponent());
+	BladeEndLocation=CreateDefaultSubobject<USceneComponent>(TEXT("EndLocation"));
+	BladeEndLocation->SetupAttachment(GetRootComponent());
+	
+	
+		
+	
+}
 
 void AWeapon::AttachMeshToSocket(USceneComponent* InParent, FName InSocketName)
 {
@@ -14,6 +37,21 @@ void AWeapon::EquiItem(USceneComponent* InParent, FName InSocketName)
 {
 	AttachMeshToSocket(InParent, InSocketName);
 	ItemState=EItemState::EIS_Equippeed;
+	if (EquipSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, EquipSound, GetActorLocation());
+	}
+	if (Sphere)
+	{
+		Sphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+}
+
+void AWeapon::BeginPlay()
+{
+	Super::BeginPlay();
+	
+	WeaponCollisionBox->OnComponentBeginOverlap.AddDynamic(this, &AWeapon::OnBoxOverlap);
 }
 
 void AWeapon::OnSphereOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
@@ -24,4 +62,26 @@ void AWeapon::OnSphereOverlap(UPrimitiveComponent* OverlappedComponent, AActor* 
 void AWeapon::OnSphereEndOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,UPrimitiveComponent* OtherComp, int32 OtherBodyIndex)
 {
 	Super::OnSphereEndOverlap(OverlappedComponent, OtherActor, OtherComp, OtherBodyIndex);
+}
+
+void AWeapon::OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp,int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+{
+	const FVector StartLocation = BladeStartLocation->GetComponentLocation();
+	const FVector EndLocation = BladeEndLocation->GetComponentLocation();
+	TArray<AActor*> ActorsToIgnore;
+	ActorsToIgnore.Add(this);
+	FHitResult BoxHitResult;
+	
+	UKismetSystemLibrary::BoxTraceSingle(
+		this,
+		StartLocation,
+		EndLocation,
+		FVector(5.f,5.f,5.f),
+		BladeStartLocation->GetComponentRotation(), 
+		ETraceTypeQuery::TraceTypeQuery1,
+		false,ActorsToIgnore,
+		EDrawDebugTrace::ForDuration,
+		BoxHitResult,
+		true
+		);
 }

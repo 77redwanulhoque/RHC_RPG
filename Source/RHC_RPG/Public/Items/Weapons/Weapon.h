@@ -6,6 +6,10 @@
 #include "Items/Item.h"
 #include "Weapon.generated.h"
 
+class UBoxComponent;
+class USoundBase;
+
+
 /**
  * 
  */
@@ -15,14 +19,31 @@ class RHC_RPG_API AWeapon : public AItem
 	GENERATED_BODY()
 	
 public:
+	AWeapon();
 	void AttachMeshToSocket(USceneComponent* InParent, FName InSocketName);
 	void EquiItem(USceneComponent* InParent, FName InSocketName);
 	
 protected:
-	
-	
+	virtual void BeginPlay() override;
 	virtual void OnSphereOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult & SweepResult) override;
 	virtual void OnSphereEndOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex) override;
+	UFUNCTION()
+	void OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult & SweepResult);
+	
+private:
+	UPROPERTY(EditAnywhere, Category="Weapon Properties")
+	USoundBase* EquipSound;
+	
+	UPROPERTY(EditAnywhere, Category="Weapon Properties")
+	UBoxComponent* WeaponCollisionBox;
+	
+	UPROPERTY(VisibleAnywhere, Category="Weapon Properties")
+	USceneComponent* BladeStartLocation;
+	UPROPERTY(VisibleAnywhere, Category="Weapon Properties")
+	USceneComponent* BladeEndLocation;
+public:	
+	FORCEINLINE UBoxComponent* GetWeaponCollisioBox() const { return WeaponCollisionBox; }
+	
 	
 	
 };

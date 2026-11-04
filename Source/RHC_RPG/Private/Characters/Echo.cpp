@@ -12,6 +12,7 @@
 #include "Items/Item.h"
 #include "Items/Weapons/Weapon.h"
 #include "Animation/AnimMontage.h"
+#include "Components/BoxComponent.h"
 
 
 // Sets default values
@@ -77,6 +78,8 @@ void AEcho::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	PlayerInputComponent->BindAction(FName("Attack"),IE_Pressed,this,&AEcho::Attack );
 
 }
+
+
 
 void AEcho::MoveForward(float AxisValue)
 {
@@ -186,7 +189,7 @@ void AEcho::PlayAttackMontage()
 	if (AnimInstance && AttackMontage)
 	{
 		AnimInstance->Montage_Play(AttackMontage);
-		const int32 Selection= FMath::RandRange(0,1);
+		const int32 Selection= FMath::RandRange(0,2);
 		FName SectionName =FName();
 		switch (Selection)
 		{
@@ -196,7 +199,9 @@ void AEcho::PlayAttackMontage()
 		case 1:
 			SectionName=FName("Attack2");
 			break;
-	 		
+		case 2:
+			SectionName=FName("Attack3");
+			break;	
 		}
 		AnimInstance->Montage_JumpToSection(SectionName,AttackMontage);
 	}
@@ -241,6 +246,17 @@ void AEcho::AttackEnd()
 {
 	ActionState=ECharacterActionState::EAS_UnOccupied;
 }
+
+void AEcho::SetBladeCollisionEnabled(ECollisionEnabled::Type CollisionType)
+{
+	if (EquippedWeapon && EquippedWeapon->GetWeaponCollisioBox())
+	{
+		EquippedWeapon->GetWeaponCollisioBox()->SetCollisionEnabled(CollisionType);
+	}
+}
+
+
+
 
 
 

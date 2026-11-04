@@ -46,6 +46,9 @@ protected:
 	
 	EItemState ItemState=EItemState::EIS_Hovering;
 	
+	UPROPERTY(VisibleAnywhere)
+	USphereComponent* Sphere;
+	
 	
 	
 private:
@@ -59,8 +62,6 @@ private:
 	UPROPERTY(EditAnywhere)
 	float TimeConstant = 5.f;
 	
-	UPROPERTY(VisibleAnywhere)
-	USphereComponent* Sphere;
 	
 };
 
