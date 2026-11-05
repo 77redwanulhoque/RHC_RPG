@@ -22,5 +22,5 @@ class RHC_RPG_API IOnHitInterface
 
 	// Add interface functions to this class. This is the class that will be inherited to implement this interface.
 public:
-	virtual void WhenGetHit()=0;
+	virtual void WhenGetHit(const FVector& ImpactPoint)=0;
 };

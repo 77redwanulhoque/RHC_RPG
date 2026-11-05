@@ -22,6 +22,7 @@ public:
 	AWeapon();
 	void AttachMeshToSocket(USceneComponent* InParent, FName InSocketName);
 	void EquiItem(USceneComponent* InParent, FName InSocketName);
+	TArray<AActor*> IgnoreActors;
 	
 protected:
 	virtual void BeginPlay() override;

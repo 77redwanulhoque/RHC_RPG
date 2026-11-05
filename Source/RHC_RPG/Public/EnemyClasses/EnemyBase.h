@@ -4,26 +4,34 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "Interfaces/OnHitInterface.h"
 #include "EnemyBase.generated.h"
 
+class UAnimMontage;
 UCLASS()
-class RHC_RPG_API AEnemyBase : public ACharacter
+class RHC_RPG_API AEnemyBase : public ACharacter, public IOnHitInterface
 {
 	GENERATED_BODY()
 
 public:
-	// Sets default values for this character's properties
+	
 	AEnemyBase();
+	virtual void Tick(float DeltaTime) override;
+	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+	void DirectionalHitReact(const FVector& ImpactPoint);
+
+	virtual void WhenGetHit(const FVector& ImpactPoint) override;
 
 protected:
-	// Called when the game starts or when spawned
+
 	virtual void BeginPlay() override;
-
-public:	
-	// Called every frame
-	virtual void Tick(float DeltaTime) override;
-
-	// Called to bind functionality to input
-	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
-
+	
+	//Anim Montage Function
+	void PlayHitReactMontage( const FName& SectionName);
+	
+private:
+	//Animation Montages Var
+	UPROPERTY(EditDefaultsOnly, Category=Montage)
+	UAnimMontage* OnHitMontage;
+	
 };

@@ -51,7 +51,7 @@ protected:
 	bool CanAttack();
 	
 	//Play  Equip Montage Function
-	void PlayEquipMontage( FName SectionName);
+	void PlayEquipMontage( const FName& SectionName);
 	bool CanUnequip();
 	bool CanEquip();
 	

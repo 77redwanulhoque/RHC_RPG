@@ -208,7 +208,7 @@ void AEcho::PlayAttackMontage()
 }
 
 // Equip or Unequip Montage
-void AEcho::PlayEquipMontage(FName SectionName)
+void AEcho::PlayEquipMontage(const FName& SectionName)
 {
 	UAnimInstance* AnimInstance=GetMesh()->GetAnimInstance();
 	if (AnimInstance && EquipMontage)
@@ -252,6 +252,7 @@ void AEcho::SetBladeCollisionEnabled(ECollisionEnabled::Type CollisionType)
 	if (EquippedWeapon && EquippedWeapon->GetWeaponCollisioBox())
 	{
 		EquippedWeapon->GetWeaponCollisioBox()->SetCollisionEnabled(CollisionType);
+		EquippedWeapon->IgnoreActors.Empty();
 	}
 }
 

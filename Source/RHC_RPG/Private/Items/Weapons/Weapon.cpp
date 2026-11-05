@@ -7,6 +7,7 @@
 #include "Components/SphereComponent.h"
 #include "Components/BoxComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Interfaces/OnHitInterface.h"
 
 AWeapon::AWeapon()
 {
@@ -70,6 +71,12 @@ void AWeapon::OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor* Oth
 	const FVector EndLocation = BladeEndLocation->GetComponentLocation();
 	TArray<AActor*> ActorsToIgnore;
 	ActorsToIgnore.Add(this);
+	
+	for (AActor* Actor : IgnoreActors)
+	{
+		ActorsToIgnore.AddUnique(Actor);
+	}
+	
 	FHitResult BoxHitResult;
 	
 	UKismetSystemLibrary::BoxTraceSingle(
@@ -84,4 +91,14 @@ void AWeapon::OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor* Oth
 		BoxHitResult,
 		true
 		);
+	if (BoxHitResult.GetActor())
+	{
+		IOnHitInterface* HitInterface = Cast<IOnHitInterface>(BoxHitResult.GetActor());
+		if (HitInterface)
+		{
+			HitInterface->WhenGetHit(BoxHitResult.ImpactPoint);
+		}
+		IgnoreActors.AddUnique(BoxHitResult.GetActor());
+	}
+	
 }
