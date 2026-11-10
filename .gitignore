@@ -10,6 +10,11 @@ Plugins/**/Intermediate/
 # Large third-party sample assets (re-download from Epic)
 Content/EchoContent/
 
+# Marketplace (Fab) asset packs - licensed, not redistributable
+Content/Dungeon_Modular_V1/
+Content/AncientTreasures/
+Content/SwordTrailVFX/
+
 # IDE
 .vs/
 .vscode/

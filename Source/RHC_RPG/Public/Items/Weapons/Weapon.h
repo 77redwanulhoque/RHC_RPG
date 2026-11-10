@@ -6,6 +6,7 @@
 #include "Items/Item.h"
 #include "Weapon.generated.h"
 
+class USkeletalMeshComponent;
 class UBoxComponent;
 class USoundBase;
 
@@ -19,7 +20,7 @@ class RHC_RPG_API AWeapon : public AItem
 	GENERATED_BODY()
 	
 public:
-	AWeapon();
+	AWeapon(const FObjectInitializer& ObjectInitializer);
 	void AttachMeshToSocket(USceneComponent* InParent, FName InSocketName);
 	void EquiItem(USceneComponent* InParent, FName InSocketName);
 	TArray<AActor*> IgnoreActors;
@@ -31,6 +32,8 @@ protected:
 	UFUNCTION()
 	void OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult & SweepResult);
 	
+	UFUNCTION(BlueprintImplementableEvent)
+	void CreateFields(const FVector& FliedLocation);
 private:
 	UPROPERTY(EditAnywhere, Category="Weapon Properties")
 	USoundBase* EquipSound;
@@ -44,6 +47,7 @@ private:
 	USceneComponent* BladeEndLocation;
 public:	
 	FORCEINLINE UBoxComponent* GetWeaponCollisioBox() const { return WeaponCollisionBox; }
+	FORCEINLINE USkeletalMeshComponent* GetWeaponMesh() const { return Cast<USkeletalMeshComponent>(ItemMesh); }
 	
 	
 	

@@ -8,8 +8,11 @@
 #include "Components/BoxComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Interfaces/OnHitInterface.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "NiagaraComponent.h"
 
-AWeapon::AWeapon()
+AWeapon::AWeapon(const FObjectInitializer& ObjectInitializer)
+: Super(ObjectInitializer.SetDefaultSubobjectClass<USkeletalMeshComponent>(TEXT("ITEM MESH COMPONENT")))
 {
 	//Collision Box
 	WeaponCollisionBox=CreateDefaultSubobject<UBoxComponent>(TEXT("WeaponCollisionBox"));
@@ -45,6 +48,10 @@ void AWeapon::EquiItem(USceneComponent* InParent, FName InSocketName)
 	if (Sphere)
 	{
 		Sphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+	if (NSEmbers)
+	{
+		NSEmbers->Deactivate();
 	}
 }
 
@@ -91,14 +98,17 @@ void AWeapon::OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor* Oth
 		BoxHitResult,
 		true
 		);
-	if (BoxHitResult.GetActor())
+	AActor* HitActor = BoxHitResult.GetActor();
+	if (HitActor && !IgnoreActors.Contains(HitActor))
 	{
-		IOnHitInterface* HitInterface = Cast<IOnHitInterface>(BoxHitResult.GetActor());
-		if (HitInterface)
+		// Ignore BEFORE calling WhenGetHit: anything spawned inside it (e.g. rewards) can
+		// re-trigger OnBoxOverlap synchronously and would otherwise hit this actor again.
+		IgnoreActors.AddUnique(HitActor);
+		if (HitActor->Implements<UOnHitInterface>())
 		{
-			HitInterface->WhenGetHit(BoxHitResult.ImpactPoint);
+			IOnHitInterface::Execute_WhenGetHit(HitActor, BoxHitResult.ImpactPoint);
 		}
-		IgnoreActors.AddUnique(BoxHitResult.GetActor());
+		CreateFields(BoxHitResult.ImpactPoint);
 	}
 	
 }

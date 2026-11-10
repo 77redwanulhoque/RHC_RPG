@@ -6,6 +6,9 @@
 #include "Components/CapsuleComponent.h"
 #include "RHC_RPG/DebugMacros.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Kismet/GameplayStatics.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraComponent.h"
 
 AEnemyBase::AEnemyBase()
 {
@@ -48,10 +51,19 @@ void AEnemyBase::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
 
 }
-void AEnemyBase::WhenGetHit(const FVector& ImpactPoint)
+
+void AEnemyBase::WhenGetHit_Implementation(const FVector& ImpactPoint)
 {
 	DRAW_SPHERE_TIME(ImpactPoint, FColor::Cyan,5.f);
 	DirectionalHitReact(ImpactPoint);
+	if (OnHitSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this,OnHitSound,ImpactPoint);
+	}
+	if (BloodSplatter)
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, BloodSplatter,ImpactPoint);
+	}
 }
 
 void AEnemyBase::DirectionalHitReact(const FVector& ImpactPoint)
@@ -84,14 +96,16 @@ void AEnemyBase::DirectionalHitReact(const FVector& ImpactPoint)
 	}
 	
 	PlayHitReactMontage(SectionToPlay);
+	/*
 	UKismetSystemLibrary::DrawDebugArrow(this, GetActorLocation(), GetActorLocation()+CrossProduct*50,5.f,FColor::Red,5.f);
 	
-	if (GEngine)
+	 if (GEngine)
 	{
 		GEngine->AddOnScreenDebugMessage(1, 5.f, FColor::Blue, FString::Printf(TEXT("Angle: %f"), AngleInBetween) );
 	}
 	UKismetSystemLibrary::DrawDebugArrow(this, GetActorLocation(), GetActorLocation()+ActorForward*50,5.f,FColor::Red,5.f);
 	UKismetSystemLibrary::DrawDebugArrow(this, GetActorLocation(), GetActorLocation()+FromCharacterToHitPoint*50,5.f,FColor::Green,5.f);
+	*/
 }
 
 

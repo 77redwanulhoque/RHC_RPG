@@ -4,7 +4,9 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "NiagaraComponent.h"
 #include "Item.generated.h"
+
 
 class USphereComponent;
 enum class EItemState : uint8
@@ -20,14 +22,15 @@ class RHC_RPG_API AItem : public AActor
 	
 public:	
 
-	AItem();
+	AItem(const FObjectInitializer& ObjectInitializer);
 	virtual void Tick(float DeltaTime) override;
+	
 
 protected:
 	virtual void BeginPlay() override;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-	UStaticMeshComponent* ItemMesh;
+	UMeshComponent* ItemMesh; 
 	
 	UFUNCTION(BlueprintPure)
 	float TransformedSin();
@@ -48,6 +51,9 @@ protected:
 	
 	UPROPERTY(VisibleAnywhere)
 	USphereComponent* Sphere;
+	
+	UPROPERTY(EditAnywhere)
+	class UNiagaraComponent* NSEmbers;
 	
 	
 	

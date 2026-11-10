@@ -7,19 +7,22 @@
 #include "Characters/Echo.h"
 
 // Sets default values
-AItem::AItem()
+
+AItem::AItem(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
 {
- 
 	PrimaryActorTick.bCanEverTick = true;
-	
-	ItemMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ITEM MESH COMPONENT"));
-	RootComponent= ItemMesh;
-	
+
+	// Return type = UMeshComponent, default class = UStaticMeshComponent
+	ItemMesh = CreateDefaultSubobject<UMeshComponent, UStaticMeshComponent>(TEXT("ITEM MESH COMPONENT"));
+	RootComponent = ItemMesh;
+
 	Sphere = CreateDefaultSubobject<USphereComponent>(TEXT("Sphere"));
 	Sphere->SetupAttachment(GetRootComponent());
-
+	
+	NSEmbers=CreateDefaultSubobject<UNiagaraComponent>(TEXT("NiagaraComponent"));
+	NSEmbers->SetupAttachment(GetRootComponent());
 }
-
 
 void AItem::BeginPlay()
 {

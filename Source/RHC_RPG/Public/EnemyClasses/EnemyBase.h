@@ -8,6 +8,8 @@
 #include "EnemyBase.generated.h"
 
 class UAnimMontage;
+class USoundBase;
+class UNiagaraSystem;
 UCLASS()
 class RHC_RPG_API AEnemyBase : public ACharacter, public IOnHitInterface
 {
@@ -20,7 +22,7 @@ public:
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	void DirectionalHitReact(const FVector& ImpactPoint);
 
-	virtual void WhenGetHit(const FVector& ImpactPoint) override;
+	virtual void WhenGetHit_Implementation(const FVector& ImpactPoint) override;
 
 protected:
 
@@ -34,4 +36,9 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category=Montage)
 	UAnimMontage* OnHitMontage;
 	
+	UPROPERTY(EditAnywhere, Category=Sound)
+	USoundBase* OnHitSound;
+	
+	UPROPERTY(EditAnywhere, Category=VFX)
+	UNiagaraSystem* BloodSplatter;
 };
