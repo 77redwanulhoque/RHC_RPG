@@ -22,7 +22,7 @@ class RHC_RPG_API AWeapon : public AItem
 public:
 	AWeapon(const FObjectInitializer& ObjectInitializer);
 	void AttachMeshToSocket(USceneComponent* InParent, FName InSocketName);
-	void EquiItem(USceneComponent* InParent, FName InSocketName);
+	void EquiItem(USceneComponent* InParent, FName InSocketName, AActor* WeaponOwner, APawn* WeaponInstigator);
 	TArray<AActor*> IgnoreActors;
 	
 protected:
@@ -45,6 +45,9 @@ private:
 	USceneComponent* BladeStartLocation;
 	UPROPERTY(VisibleAnywhere, Category="Weapon Properties")
 	USceneComponent* BladeEndLocation;
+	
+	UPROPERTY(EditAnywhere, Category="Weapon Properties")
+	float DamageToCause=20.f;
 public:	
 	FORCEINLINE UBoxComponent* GetWeaponCollisioBox() const { return WeaponCollisionBox; }
 	FORCEINLINE USkeletalMeshComponent* GetWeaponMesh() const { return Cast<USkeletalMeshComponent>(ItemMesh); }

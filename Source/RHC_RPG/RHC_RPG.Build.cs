@@ -6,9 +6,10 @@ public class RHC_RPG : ModuleRules
 {
 	public RHC_RPG(ReadOnlyTargetRules Target) : base(Target)
 	{
+		
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 	
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore","HairStrandsCore","Niagara","GeometryCollectionEngine" });
+		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore","HairStrandsCore","Niagara","GeometryCollectionEngine", "UMG", "AIModule"});
 	
 
 		// Uncomment if you are using Slate UI

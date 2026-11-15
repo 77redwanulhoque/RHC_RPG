@@ -37,8 +37,10 @@ void AWeapon::AttachMeshToSocket(USceneComponent* InParent, FName InSocketName)
 	ItemMesh->AttachToComponent(InParent,TransformRules,InSocketName);
 }
 
-void AWeapon::EquiItem(USceneComponent* InParent, FName InSocketName)
+void AWeapon::EquiItem(USceneComponent* InParent, FName InSocketName, AActor* WeaponOwner, APawn* WeaponInstigator)
 {
+	SetOwner(WeaponOwner);
+	SetInstigator(WeaponInstigator);
 	AttachMeshToSocket(InParent, InSocketName);
 	ItemState=EItemState::EIS_Equippeed;
 	if (EquipSound)
@@ -101,8 +103,13 @@ void AWeapon::OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor* Oth
 	AActor* HitActor = BoxHitResult.GetActor();
 	if (HitActor && !IgnoreActors.Contains(HitActor))
 	{
-		// Ignore BEFORE calling WhenGetHit: anything spawned inside it (e.g. rewards) can
-		// re-trigger OnBoxOverlap synchronously and would otherwise hit this actor again.
+		UGameplayStatics::ApplyDamage(
+			HitActor,
+			DamageToCause,
+			GetInstigator()->GetController(),
+			this,
+			UDamageType::StaticClass());
+		
 		IgnoreActors.AddUnique(HitActor);
 		if (HitActor->Implements<UOnHitInterface>())
 		{
@@ -110,5 +117,4 @@ void AWeapon::OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor* Oth
 		}
 		CreateFields(BoxHitResult.ImpactPoint);
 	}
-	
 }

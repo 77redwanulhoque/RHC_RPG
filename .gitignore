@@ -27,3 +27,7 @@ Content/SwordTrailVFX/
 *.sdf
 *.pdb
 *.DotSettings.user
+
+# Portfolio repo: code only - all Unreal assets (meshes, animations, levels, blueprints) stay local
+Content/
+*.DotSettings.user

@@ -9,6 +9,12 @@
 #include "Kismet/GameplayStatics.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraComponent.h"
+#include "Components/AttributeComponent.h"
+#include "HUD/HealthBarWidgetComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Characters/CharacterTypes.h"
+#include "AIController.h"
+#include "Navigation/PathFollowingComponent.h"
 
 AEnemyBase::AEnemyBase()
 {
@@ -22,12 +28,128 @@ AEnemyBase::AEnemyBase()
 	GetMesh()->SetGenerateOverlapEvents(true);
 	GetMesh()->SetGenerateOverlapEvents(true);
 	
+	Attributes= CreateDefaultSubobject<UAttributeComponent>(TEXT("Attributes"));
+	HealthBarWidget = CreateDefaultSubobject<UHealthBarWidgetComponent>(TEXT("HaltBar"));
+	HealthBarWidget->SetupAttachment(GetRootComponent());
+	
+	GetCharacterMovement()->bOrientRotationToMovement= true;
+	bUseControllerRotationYaw=false;
+	bUseControllerRotationPitch=false;
+	bUseControllerRotationRoll=false;
+	
 }
 
 void AEnemyBase::BeginPlay()
 {
 	Super::BeginPlay();
-	
+	if (HealthBarWidget)
+	{
+		HealthBarWidget->SetVisibility(false);
+	}
+	EnemyController= Cast<AAIController>(GetController());
+	if (EnemyController && PatrolTarget)
+	{
+		FAIMoveRequest MoveRequest;
+		MoveRequest.SetGoalActor(PatrolTarget);
+		MoveRequest.SetAcceptanceRadius(10.f);
+		FNavPathSharedPtr NavPath;
+		 EnemyController->MoveTo(MoveRequest, &NavPath);
+		if (NavPath.IsValid())
+		{
+			for (const FNavPathPoint& Point : NavPath->GetPathPoints())
+			{
+				DrawDebugSphere(GetWorld(), Point.Location, 12.f, 12, FColor::Green, false, 10.f);
+			}
+		}
+	}
+}
+void AEnemyBase::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	if (AttackTarget)
+	{
+		if (!IsInTargetRange(AttackTarget, CombatRadius))
+		{
+			AttackTarget = nullptr;
+			if (HealthBarWidget)
+			{
+				HealthBarWidget->SetVisibility(false);
+			}
+		}
+		
+	}
+	if (PatrolTarget && EnemyController)
+	{
+		if (IsInTargetRange(PatrolTarget,PatrolRadius))
+		{
+			TArray<AActor*> ValidTargets;
+			for (AActor* NewPatrolTarget : PatrolTargets)
+			{
+				if (NewPatrolTarget != PatrolTarget)
+				{
+					ValidTargets.AddUnique(NewPatrolTarget);
+				}
+			}
+			
+			const int32 NumTargetSelection= ValidTargets.Num();
+			if (NumTargetSelection>0)
+			{
+				const int32 PatrolTargetSelection= FMath::RandRange(0,NumTargetSelection-1);
+				AActor* NextPatrolTarget= ValidTargets[PatrolTargetSelection];
+				PatrolTarget= NextPatrolTarget;
+			
+				FAIMoveRequest MoveRequest;
+				MoveRequest.SetGoalActor(PatrolTarget);
+				MoveRequest.SetAcceptanceRadius(10.f);
+				EnemyController->MoveTo(MoveRequest);
+			}
+		}
+	}
+
+}
+
+void AEnemyBase::OnDeath()
+{
+	//PlayDeath Montage
+	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
+	if(AnimInstance && OnDeathMontage)
+	{
+		const int32 Selection= FMath::RandRange(0,3);
+		FName SectionName =FName();
+		switch (Selection)
+		{
+		case 0:
+			SectionName=FName("Death1");
+			Deathpose= EDeathposes::EDP_Death1;
+			break;
+		case 1:
+			SectionName=FName("Death2");
+			Deathpose= EDeathposes::EDP_Death2;
+			break;
+		case 2:
+			SectionName=FName("Death3");
+			Deathpose= EDeathposes::EDP_Death3;
+			break;	
+		case 3:
+			SectionName=FName("Death4");
+			Deathpose= EDeathposes::EDP_Death4;
+			break;
+		}
+		AnimInstance->Montage_Play(OnDeathMontage);
+		AnimInstance->Montage_JumpToSection(SectionName,OnDeathMontage);
+	}
+	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	SetLifeSpan(3.f);
+	if (HealthBarWidget)
+	{
+		HealthBarWidget->SetVisibility(false);
+	}
+}
+
+bool AEnemyBase::IsInTargetRange(AActor* TargetActor, double RangeRadius)
+{
+	const double DistanceToTarget = (TargetActor->GetActorLocation()-GetActorLocation()).Size();
+	return DistanceToTarget<=RangeRadius;
 }
 
 void AEnemyBase::PlayHitReactMontage(const FName& SectionName)
@@ -40,12 +162,6 @@ void AEnemyBase::PlayHitReactMontage(const FName& SectionName)
 	}
 }
 
-void AEnemyBase::Tick(float DeltaTime)
-{
-	Super::Tick(DeltaTime);
-
-}
-
 void AEnemyBase::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
@@ -54,8 +170,19 @@ void AEnemyBase::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 
 void AEnemyBase::WhenGetHit_Implementation(const FVector& ImpactPoint)
 {
-	DRAW_SPHERE_TIME(ImpactPoint, FColor::Cyan,5.f);
-	DirectionalHitReact(ImpactPoint);
+	if (HealthBarWidget)
+	{
+		HealthBarWidget->SetVisibility(true);
+	}
+	
+	if (Attributes && Attributes->IsAlive())
+	{
+		DirectionalHitReact(ImpactPoint);
+	}
+	else
+	{
+		OnDeath();
+	}
 	if (OnHitSound)
 	{
 		UGameplayStatics::PlaySoundAtLocation(this,OnHitSound,ImpactPoint);
@@ -64,7 +191,10 @@ void AEnemyBase::WhenGetHit_Implementation(const FVector& ImpactPoint)
 	{
 		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, BloodSplatter,ImpactPoint);
 	}
+	
 }
+
+
 
 void AEnemyBase::DirectionalHitReact(const FVector& ImpactPoint)
 {
@@ -96,16 +226,17 @@ void AEnemyBase::DirectionalHitReact(const FVector& ImpactPoint)
 	}
 	
 	PlayHitReactMontage(SectionToPlay);
-	/*
-	UKismetSystemLibrary::DrawDebugArrow(this, GetActorLocation(), GetActorLocation()+CrossProduct*50,5.f,FColor::Red,5.f);
-	
-	 if (GEngine)
-	{
-		GEngine->AddOnScreenDebugMessage(1, 5.f, FColor::Blue, FString::Printf(TEXT("Angle: %f"), AngleInBetween) );
-	}
-	UKismetSystemLibrary::DrawDebugArrow(this, GetActorLocation(), GetActorLocation()+ActorForward*50,5.f,FColor::Red,5.f);
-	UKismetSystemLibrary::DrawDebugArrow(this, GetActorLocation(), GetActorLocation()+FromCharacterToHitPoint*50,5.f,FColor::Green,5.f);
-	*/
 }
-
+//Taking Damage When Hit
+float AEnemyBase::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser)
+{
+	if (Attributes && HealthBarWidget)
+	{
+		Attributes->ReceiveDamage(DamageAmount);
+		HealthBarWidget->SetHealthBarPercentage(Attributes->GetHealthPercentage());
+	
+	}
+	AttackTarget=EventInstigator->GetPawn();
+	return DamageAmount;
+}
 

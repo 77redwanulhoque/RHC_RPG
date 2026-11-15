@@ -123,7 +123,7 @@ void AEcho::EKeyPressed()
 	
 	if (OverlappingWeapon)
 	{
-		OverlappingWeapon->EquiItem(GetMesh(), FName("S_r_sword"));
+		OverlappingWeapon->EquiItem(GetMesh(), FName("S_r_sword"),this,this);
 		CharacterStates = ECharacterStates::ECS_EquippedOneHandedWeapon;
 		EquippedWeapon = OverlappingWeapon;
 		OverlappedItem = nullptr;   // stop treating the held sword as a pickup
