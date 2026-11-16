@@ -47,65 +47,36 @@ void AEnemyBase::BeginPlay()
 		HealthBarWidget->SetVisibility(false);
 	}
 	EnemyController= Cast<AAIController>(GetController());
-	if (EnemyController && PatrolTarget)
+	MoveToTarget(PatrolTarget);
+}
+
+void AEnemyBase::CheckAttackTarget()
+{
+	if (!IsInTargetRange(AttackTarget, CombatRadius))
 	{
-		FAIMoveRequest MoveRequest;
-		MoveRequest.SetGoalActor(PatrolTarget);
-		MoveRequest.SetAcceptanceRadius(10.f);
-		FNavPathSharedPtr NavPath;
-		 EnemyController->MoveTo(MoveRequest, &NavPath);
-		if (NavPath.IsValid())
+		AttackTarget = nullptr;
+		if (HealthBarWidget)
 		{
-			for (const FNavPathPoint& Point : NavPath->GetPathPoints())
-			{
-				DrawDebugSphere(GetWorld(), Point.Location, 12.f, 12, FColor::Green, false, 10.f);
-			}
+			HealthBarWidget->SetVisibility(false);
 		}
 	}
 }
+
+void AEnemyBase::CheckPatrolTarget()
+{
+	if (IsInTargetRange(PatrolTarget, PatrolRadius))
+	{
+		PatrolTarget= ChoosePatrolTarget();
+		GetWorldTimerManager().SetTimer(PatrolTimer,this, &AEnemyBase::OnPatrolTimerEnd,SetPatrolWaitRange(3.f,10.f));
+	}
+}
+
 void AEnemyBase::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	if (AttackTarget)
-	{
-		if (!IsInTargetRange(AttackTarget, CombatRadius))
-		{
-			AttackTarget = nullptr;
-			if (HealthBarWidget)
-			{
-				HealthBarWidget->SetVisibility(false);
-			}
-		}
-		
-	}
-	if (PatrolTarget && EnemyController)
-	{
-		if (IsInTargetRange(PatrolTarget,PatrolRadius))
-		{
-			TArray<AActor*> ValidTargets;
-			for (AActor* NewPatrolTarget : PatrolTargets)
-			{
-				if (NewPatrolTarget != PatrolTarget)
-				{
-					ValidTargets.AddUnique(NewPatrolTarget);
-				}
-			}
-			
-			const int32 NumTargetSelection= ValidTargets.Num();
-			if (NumTargetSelection>0)
-			{
-				const int32 PatrolTargetSelection= FMath::RandRange(0,NumTargetSelection-1);
-				AActor* NextPatrolTarget= ValidTargets[PatrolTargetSelection];
-				PatrolTarget= NextPatrolTarget;
-			
-				FAIMoveRequest MoveRequest;
-				MoveRequest.SetGoalActor(PatrolTarget);
-				MoveRequest.SetAcceptanceRadius(10.f);
-				EnemyController->MoveTo(MoveRequest);
-			}
-		}
-	}
-
+	
+	CheckAttackTarget();
+	CheckPatrolTarget();
 }
 
 void AEnemyBase::OnDeath()
@@ -148,8 +119,42 @@ void AEnemyBase::OnDeath()
 
 bool AEnemyBase::IsInTargetRange(AActor* TargetActor, double RangeRadius)
 {
+	if (TargetActor==nullptr) return false;
 	const double DistanceToTarget = (TargetActor->GetActorLocation()-GetActorLocation()).Size();
 	return DistanceToTarget<=RangeRadius;
+}
+
+void AEnemyBase::MoveToTarget(AActor* TargetActor)
+{
+	
+	if (EnemyController== nullptr || TargetActor == nullptr) return;
+		FAIMoveRequest MoveRequest;
+		MoveRequest.SetGoalActor(PatrolTarget);
+		MoveRequest.SetAcceptanceRadius(10.f);
+		FNavPathSharedPtr NavPath;
+		EnemyController->MoveTo(MoveRequest);
+}
+
+AActor* AEnemyBase::ChoosePatrolTarget()
+{
+	TArray<AActor*> ValidTargets;
+	for (AActor* NewPatrolTarget : PatrolTargets)
+		{
+			if (NewPatrolTarget != PatrolTarget)
+				{
+					ValidTargets.AddUnique(NewPatrolTarget);
+				}
+		}
+			
+			const int32 NumTargetSelection= ValidTargets.Num();
+			if (NumTargetSelection>0)
+			{
+				const int32 PatrolTargetSelection= FMath::RandRange(0,NumTargetSelection-1);
+				return ValidTargets[PatrolTargetSelection];
+				
+			}
+	return nullptr;	
+
 }
 
 void AEnemyBase::PlayHitReactMontage(const FName& SectionName)
@@ -161,6 +166,17 @@ void AEnemyBase::PlayHitReactMontage(const FName& SectionName)
 		AnimInstance->Montage_JumpToSection(SectionName,OnHitMontage);
 	}
 }
+
+void AEnemyBase::OnPatrolTimerEnd()
+{
+	MoveToTarget(PatrolTarget);
+}
+
+float AEnemyBase::SetPatrolWaitRange(float min, float max)
+{
+	return FMath::RandRange(min,max);
+}
+
 
 void AEnemyBase::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {

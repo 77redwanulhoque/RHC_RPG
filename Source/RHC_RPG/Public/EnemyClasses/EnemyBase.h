@@ -28,8 +28,12 @@ public:
 protected:
 
 	virtual void BeginPlay() override;
+	void CheckAttackTarget();
+	void CheckPatrolTarget();
 	void OnDeath();
 	bool IsInTargetRange(AActor* TargetActor, double RangeRadius);
+	void MoveToTarget(AActor* TargetActor);
+	AActor* ChoosePatrolTarget();
 	
 	//Anim Montage Function
 	void PlayHitReactMontage( const FName& SectionName);
@@ -76,5 +80,9 @@ private:
 	double CombatRadius = 300.0;
 	UPROPERTY(EditAnywhere, Category="AI Navigation")
 	double PatrolRadius = 200.f;
+	
+	FTimerHandle PatrolTimer;
+	void OnPatrolTimerEnd();
+	float SetPatrolWaitRange(float min, float max);
 	
 };
