@@ -54,6 +54,7 @@ AEcho::AEcho()
 void AEcho::BeginPlay()
 {
 	Super::BeginPlay();
+	Tags.Add(FName("Player"));
 	
 }
 
@@ -245,15 +246,6 @@ void AEcho::FinishedEquipping()
 void AEcho::AttackEnd()
 {
 	ActionState=ECharacterActionState::EAS_UnOccupied;
-}
-
-void AEcho::SetBladeCollisionEnabled(ECollisionEnabled::Type CollisionType)
-{
-	if (EquippedWeapon && EquippedWeapon->GetWeaponCollisioBox())
-	{
-		EquippedWeapon->GetWeaponCollisioBox()->SetCollisionEnabled(CollisionType);
-		EquippedWeapon->IgnoreActors.Empty();
-	}
 }
 
 

@@ -15,6 +15,8 @@
 #include "Characters/CharacterTypes.h"
 #include "AIController.h"
 #include "Navigation/PathFollowingComponent.h"
+#include "Perception/AIPerceptionComponent.h"
+#include "Perception/AISenseConfig_Sight.h"
 
 AEnemyBase::AEnemyBase()
 {
@@ -28,7 +30,6 @@ AEnemyBase::AEnemyBase()
 	GetMesh()->SetGenerateOverlapEvents(true);
 	GetMesh()->SetGenerateOverlapEvents(true);
 	
-	Attributes= CreateDefaultSubobject<UAttributeComponent>(TEXT("Attributes"));
 	HealthBarWidget = CreateDefaultSubobject<UHealthBarWidgetComponent>(TEXT("HaltBar"));
 	HealthBarWidget->SetupAttachment(GetRootComponent());
 	
@@ -37,6 +38,18 @@ AEnemyBase::AEnemyBase()
 	bUseControllerRotationPitch=false;
 	bUseControllerRotationRoll=false;
 	
+	//AI Perception
+	AIPerception = CreateDefaultSubobject<UAIPerceptionComponent>(TEXT("AIPerception"));
+	SightConfig = CreateDefaultSubobject<UAISenseConfig_Sight>(TEXT("SightConfig"));
+	SightConfig->SightRadius = SightRadius;
+	SightConfig->LoseSightRadius = LoseSightRadius;
+	SightConfig->PeripheralVisionAngleDegrees = SightHalfAngle;
+
+	SightConfig->DetectionByAffiliation.bDetectEnemies = true;
+	SightConfig->DetectionByAffiliation.bDetectNeutrals = true;
+	SightConfig->DetectionByAffiliation.bDetectFriendlies = true;
+	AIPerception->ConfigureSense(*SightConfig);
+	AIPerception->SetDominantSense(SightConfig->GetSenseImplementation());
 }
 
 void AEnemyBase::BeginPlay()
@@ -47,19 +60,84 @@ void AEnemyBase::BeginPlay()
 		HealthBarWidget->SetVisibility(false);
 	}
 	EnemyController= Cast<AAIController>(GetController());
+	GetCharacterMovement()->MaxWalkSpeed = WalkingSpeed;
 	MoveToTarget(PatrolTarget);
+	if (AIPerception)
+	{
+		ApplySightSettings();
+		AIPerception->OnTargetPerceptionUpdated.AddDynamic(this, &AEnemyBase::OnTargetPerceived);
+	}
 }
 
+
+void AEnemyBase::ApplySightSettings()
+{
+	if (!AIPerception || !SightConfig) return;
+	SightConfig->SightRadius = SightRadius;
+	SightConfig->LoseSightRadius = FMath::Max(LoseSightRadius, SightRadius);
+	SightConfig->PeripheralVisionAngleDegrees = SightHalfAngle;
+	AIPerception->ConfigureSense(*SightConfig);
+}
+void AEnemyBase::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	if (EnemyState> EEnemyActionState::EAS_Patroling)
+	{
+		CheckAttackTarget();
+	}
+	else
+	{
+		CheckPatrolTarget();
+	}
+	
+}
 void AEnemyBase::CheckAttackTarget()
 {
-	if (!IsInTargetRange(AttackTarget, CombatRadius))
+	if (!IsInTargetRange(AttackTarget, SightRadius))
 	{
-		AttackTarget = nullptr;
-		if (HealthBarWidget)
-		{
-			HealthBarWidget->SetVisibility(false);
-		}
+		// Outside sight radius, lose interest
+		LoseInterest();
+		UE_LOG(LogTemp, Warning, TEXT("Lose Interest"));
 	}
+	else if (!IsInTargetRange(AttackTarget, AttackRadius) && EnemyState != EEnemyActionState::EAS_Chasing)
+	{
+		// Outside attack range, chase character
+		ChasePlayer();
+	}
+	else if (IsInTargetRange(AttackTarget, AttackRadius) && EnemyState != EEnemyActionState::EAS_Attacking)
+	{
+		// Inside attack range, attack character
+		AttackPlayer();
+	}
+
+}
+
+void AEnemyBase::ChasePlayer()
+{
+	EnemyState = EEnemyActionState::EAS_Chasing;
+	GetWorldTimerManager().ClearTimer(PatrolTimer);
+	GetCharacterMovement()->MaxWalkSpeed = RunningSpeed;
+	MoveToTarget(AttackTarget);
+	UE_LOG(LogTemp, Warning, TEXT("Chase Player"));
+}
+
+void AEnemyBase::AttackPlayer()
+{
+	EnemyState = EEnemyActionState::EAS_Attacking;
+	// TODO: Attack montage
+	UE_LOG(LogTemp, Warning, TEXT("Attack"));
+}
+
+void AEnemyBase::LoseInterest()
+{
+	AttackTarget = nullptr;
+	if (HealthBarWidget)
+	{
+		HealthBarWidget->SetVisibility(false);
+	}
+	EnemyState = EEnemyActionState::EAS_Patroling;
+	GetCharacterMovement()->MaxWalkSpeed = WalkingSpeed;
+	MoveToTarget(PatrolTarget);
 }
 
 void AEnemyBase::CheckPatrolTarget()
@@ -71,13 +149,7 @@ void AEnemyBase::CheckPatrolTarget()
 	}
 }
 
-void AEnemyBase::Tick(float DeltaTime)
-{
-	Super::Tick(DeltaTime);
-	
-	CheckAttackTarget();
-	CheckPatrolTarget();
-}
+
 
 void AEnemyBase::OnDeath()
 {
@@ -129,7 +201,7 @@ void AEnemyBase::MoveToTarget(AActor* TargetActor)
 	
 	if (EnemyController== nullptr || TargetActor == nullptr) return;
 		FAIMoveRequest MoveRequest;
-		MoveRequest.SetGoalActor(PatrolTarget);
+		MoveRequest.SetGoalActor(TargetActor);
 		MoveRequest.SetAcceptanceRadius(10.f);
 		FNavPathSharedPtr NavPath;
 		EnemyController->MoveTo(MoveRequest);
@@ -157,18 +229,22 @@ AActor* AEnemyBase::ChoosePatrolTarget()
 
 }
 
-void AEnemyBase::PlayHitReactMontage(const FName& SectionName)
+void AEnemyBase::OnTargetPerceived(AActor* SensedActor, FAIStimulus Stimulus)
 {
-	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
-	if(AnimInstance && OnHitMontage)
+	if (EnemyState != EEnemyActionState::EAS_Patroling) return;
+	if (!Stimulus.WasSuccessfullySensed()) return; // fired when sight is lost too
+	APawn* SeenPawn = Cast<APawn>(SensedActor);
+	if (SeenPawn && SeenPawn->ActorHasTag(FName("Player")))
 	{
-		AnimInstance->Montage_Play(OnHitMontage);
-		AnimInstance->Montage_JumpToSection(SectionName,OnHitMontage);
+		AttackTarget = SeenPawn;
+		ChasePlayer();
 	}
 }
 
+
 void AEnemyBase::OnPatrolTimerEnd()
 {
+	// Wait is over: walk to the patrol point chosen in CheckPatrolTarget
 	MoveToTarget(PatrolTarget);
 }
 
@@ -210,39 +286,6 @@ void AEnemyBase::WhenGetHit_Implementation(const FVector& ImpactPoint)
 	
 }
 
-
-
-void AEnemyBase::DirectionalHitReact(const FVector& ImpactPoint)
-{
-	const FVector ActorForward = GetActorForwardVector();
-	const FVector ImpactLowered(ImpactPoint.X, ImpactPoint.Y, GetActorLocation().Z);
-	const FVector FromCharacterToHitPoint = (ImpactLowered - GetActorLocation()).GetSafeNormal(); //normalised the character to hit location Vector
-	// ForwardVector*HitPoint= |Forward| |ToHitPoint|* Cos(AngleInBetween)
-	const double CosAngleBetween= FVector::DotProduct(ActorForward, FromCharacterToHitPoint);
-	double AngleInBetween=FMath::Acos(CosAngleBetween); //inverse the value of cos(AngleInBetween) to get the AngleInBetween
-	AngleInBetween=FMath::RadiansToDegrees(AngleInBetween); 
-	const FVector CrossProduct= FVector::CrossProduct(ActorForward,FromCharacterToHitPoint);
-	if (CrossProduct.Z<0)
-	{
-		AngleInBetween*=-1.f;
-	}
-	FName SectionToPlay("FromBack");
-
-	if (AngleInBetween >= -45.f && AngleInBetween < 45.f)
-	{
-		SectionToPlay = FName("FromFront");
-	}
-	else if (AngleInBetween >= -135.f && AngleInBetween < -45.f)
-	{
-		SectionToPlay = FName("FromLeft");
-	}
-	else if (AngleInBetween >= 45.f && AngleInBetween < 135.f)
-	{
-		SectionToPlay = FName("FromRight");
-	}
-	
-	PlayHitReactMontage(SectionToPlay);
-}
 //Taking Damage When Hit
 float AEnemyBase::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser)
 {
@@ -253,6 +296,7 @@ float AEnemyBase::TakeDamage(float DamageAmount, struct FDamageEvent const& Dama
 	
 	}
 	AttackTarget=EventInstigator->GetPawn();
+	ChasePlayer();
 	return DamageAmount;
 }
 

@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "GameFramework/Character.h"
+#include "Characters/CharacterBase.h"
 #include "Characters/CharacterTypes.h"
 #include "Echo.generated.h"
 
@@ -14,11 +14,11 @@ class UGroomComponent;
 
 class AItem;
 class UAnimMontage;
-class AWeapon;
+
 
 
 UCLASS()
-class RHC_RPG_API AEcho : public ACharacter
+class RHC_RPG_API AEcho : public ACharacterBase
 {
 	GENERATED_BODY()
 
@@ -26,9 +26,7 @@ public:
 	AEcho();
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
-	
-	UFUNCTION(BlueprintCallable)
-	void SetBladeCollisionEnabled(ECollisionEnabled::Type CollisionType);
+
 	
 
 protected: 
@@ -41,14 +39,12 @@ protected:
 	void Turn(float AxisValue);
 	void LookUp(float AxisValue);
 	void EKeyPressed();
-	void Attack();
+	virtual void Attack() override;
 	
 	//Play  Attack Montage Function
-	
-	void PlayAttackMontage();
-	UFUNCTION(BlueprintCallable)
-	void AttackEnd();
-	bool CanAttack();
+	virtual void PlayAttackMontage() override;
+	virtual void AttackEnd() override;
+	virtual bool CanAttack() override;
 	
 	//Play  Equip Montage Function
 	void PlayEquipMontage( const FName& SectionName);
@@ -89,13 +85,6 @@ private:
 	UPROPERTY(VisibleInstanceOnly, Category = Overlaps)
 	AItem* OverlappedItem;
 	
-	UPROPERTY(VisibleInstanceOnly, Category = Weapon)
-	AWeapon* EquippedWeapon;
-	
-	//Animation Montages
-	
-	UPROPERTY(EditDefaultsOnly, Category=Montage)
-	UAnimMontage* AttackMontage;
 	UPROPERTY(EditDefaultsOnly, Category=Montage)
 	UAnimMontage* EquipMontage;
 	

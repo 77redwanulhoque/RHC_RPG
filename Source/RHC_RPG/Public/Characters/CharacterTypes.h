@@ -25,4 +25,10 @@ enum class EDeathposes : uint8
 	EDP_Death3 UMETA(DisplayName = "Death3"),
 	EDP_Death4 UMETA(DisplayName = "Death4"),
 };
-
+UENUM(BlueprintType)
+enum class EEnemyActionState : uint8
+{
+	EAS_Patroling UMETA(DisplayName = "Patroling"),
+	EAS_Chasing UMETA(DisplayName = "Patroling"),
+	EAS_Attacking UMETA(DisplayName = "Attacking"),
+};
