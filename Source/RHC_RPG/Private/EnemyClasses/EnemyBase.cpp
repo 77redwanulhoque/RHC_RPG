@@ -17,6 +17,7 @@
 #include "Navigation/PathFollowingComponent.h"
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISenseConfig_Sight.h"
+#include "Items/Weapons/Weapon.h"
 
 AEnemyBase::AEnemyBase()
 {
@@ -66,6 +67,16 @@ void AEnemyBase::BeginPlay()
 	{
 		ApplySightSettings();
 		AIPerception->OnTargetPerceptionUpdated.AddDynamic(this, &AEnemyBase::OnTargetPerceived);
+	}
+	UWorld* World = GetWorld();
+	if (World &&  WeaponClass)
+	{
+		AWeapon* DefaultWeapon = World->SpawnActor<AWeapon>(WeaponClass);
+		if (DefaultWeapon)
+		{
+			DefaultWeapon->EquiItem(GetMesh(),FName("WeaponSocket"),this, this);
+			EquippedWeapon=DefaultWeapon;
+		}
 	}
 }
 
@@ -298,5 +309,14 @@ float AEnemyBase::TakeDamage(float DamageAmount, struct FDamageEvent const& Dama
 	AttackTarget=EventInstigator->GetPawn();
 	ChasePlayer();
 	return DamageAmount;
+}
+
+void AEnemyBase::Destroyed()
+{
+	Super::Destroyed();
+	if (EquippedWeapon)
+	{
+		EquippedWeapon->Destroy();
+	}
 }
 

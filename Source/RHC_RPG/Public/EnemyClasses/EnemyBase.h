@@ -23,6 +23,7 @@ public:
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual void WhenGetHit_Implementation(const FVector& ImpactPoint) override;
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser)override;
+	virtual void Destroyed() override;
 
 protected:
 
@@ -106,4 +107,7 @@ private:
 	UPROPERTY(BlueprintReadOnly, Category="AI Navigation", meta=(AllowPrivateAccess=true))
 	EEnemyActionState EnemyState= EEnemyActionState::EAS_Patroling;
 	
+	//Weapon
+	UPROPERTY(EditAnywhere)
+	TSubclassOf<class AWeapon> WeaponClass;
 };

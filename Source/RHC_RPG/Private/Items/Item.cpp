@@ -15,6 +15,8 @@ AItem::AItem(const FObjectInitializer& ObjectInitializer)
 
 	// Return type = UMeshComponent, default class = UStaticMeshComponent
 	ItemMesh = CreateDefaultSubobject<UMeshComponent, UStaticMeshComponent>(TEXT("ITEM MESH COMPONENT"));
+	ItemMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
+	ItemMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	RootComponent = ItemMesh;
 
 	Sphere = CreateDefaultSubobject<USphereComponent>(TEXT("Sphere"));
