@@ -7,9 +7,9 @@
 #include "Interfaces/OnHitInterface.h"
 #include "CharacterBase.generated.h"
 
-
 class AWeapon;
 class UAnimMontage;
+class UAttributeComponent;
 class USoundBase;
 class UNiagaraSystem;
 
@@ -19,45 +19,67 @@ class RHC_RPG_API ACharacterBase : public ACharacter, public IOnHitInterface
 	GENERATED_BODY()
 
 public:
-	
 	ACharacterBase();
 	virtual void Tick(float DeltaTime) override;
-	
+
 	UFUNCTION(BlueprintCallable)
 	void SetBladeCollisionEnabled(ECollisionEnabled::Type CollisionType);
-	
 
 protected:
-	
 	virtual void BeginPlay() override;
-	
+	void DisableCapsule();
+
+	/** Combat */
 	virtual void Attack();
-	virtual void OnDeath();
 	virtual bool CanAttack();
 	UFUNCTION(BlueprintCallable)
 	virtual void AttackEnd();
+	virtual void HandleDamage(float DamageAmount);
+	virtual void OnDeath();
+	bool IsAlive();
+
+	/** Hit reaction */
 	void DirectionalHitReact(const FVector& ImpactPoint);
+	void PlayHitSound(const FVector& ImpactPoint);
+	void SpawnHitParticles(const FVector& ImpactPoint);
+
+	/** Montages */
+	int32 PlayRandomMontageSection(UAnimMontage* Montage, const TArray<FName>& MontageSectionNames);
+	void PlayHitReactMontage(const FName& SectionName);
+	void PlayMontageSection(UAnimMontage* Montage, const FName& SectionName);
+	virtual int32 PlayAttackMontage();
+	virtual int32 PlayDeathMontage();
 	
-	//Play Montage Function
-	virtual void PlayAttackMontage();
-	void PlayHitReactMontage( const FName& SectionName);
 	
+
+	/** Components */
+	UPROPERTY(VisibleAnywhere)
+	UAttributeComponent* Attributes;
+
+	/** Weapon */
 	UPROPERTY(VisibleInstanceOnly, Category = Weapon)
 	AWeapon* EquippedWeapon;
-	//Components
-	UPROPERTY(VisibleAnywhere)
-	class UAttributeComponent* Attributes;
-	
-	//Variables
-	UPROPERTY(EditDefaultsOnly, Category=Montage)
-	UAnimMontage* AttackMontage;
-	UPROPERTY(EditDefaultsOnly, Category=Montage)
-	UAnimMontage* OnHitMontage;
-	UPROPERTY(EditDefaultsOnly, Category=Montage)
-	UAnimMontage* OnDeathMontage;
-	UPROPERTY(EditAnywhere, Category=Sound)
-	USoundBase* OnHitSound;
-	UPROPERTY(EditAnywhere, Category=VFX)
-	UNiagaraSystem* BloodSplatter;
 
+	/** Animation montages */
+	UPROPERTY(EditDefaultsOnly, Category = Montage)
+	UAnimMontage* AttackMontage;
+
+	UPROPERTY(EditDefaultsOnly, Category = Montage)
+	UAnimMontage* OnHitMontage;
+
+	UPROPERTY(EditDefaultsOnly, Category = Montage)
+	UAnimMontage* OnDeathMontage;
+	
+	UPROPERTY(EditDefaultsOnly, Category = Montage)
+	TArray<FName> AttackMontageSectionNames;
+	UPROPERTY(EditDefaultsOnly, Category = Montage)
+	TArray<FName> DeathMontageSectionNames;
+
+private:
+	/** Hit effects */
+	UPROPERTY(EditAnywhere, Category = Sound)
+	USoundBase* OnHitSound;
+
+	UPROPERTY(EditAnywhere, Category = VFX)
+	UNiagaraSystem* BloodSplatter;
 };

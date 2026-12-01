@@ -56,10 +56,7 @@ AEnemyBase::AEnemyBase()
 void AEnemyBase::BeginPlay()
 {
 	Super::BeginPlay();
-	if (HealthBarWidget)
-	{
-		HealthBarWidget->SetVisibility(false);
-	}
+	HideHealthBar();
 	EnemyController= Cast<AAIController>(GetController());
 	GetCharacterMovement()->MaxWalkSpeed = WalkingSpeed;
 	MoveToTarget(PatrolTarget);
@@ -80,6 +77,15 @@ void AEnemyBase::BeginPlay()
 	}
 }
 
+void AEnemyBase::HandleDamage(float DamageAmount)
+{
+	Super::HandleDamage(DamageAmount);
+	if (HealthBarWidget)
+	{
+		HealthBarWidget->SetHealthBarPercentage(Attributes->GetHealthPercentage());
+	}
+}
+
 
 void AEnemyBase::ApplySightSettings()
 {
@@ -92,6 +98,7 @@ void AEnemyBase::ApplySightSettings()
 void AEnemyBase::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (IsDead()) return;
 	if (EnemyState> EEnemyActionState::EAS_Patroling)
 	{
 		CheckAttackTarget();
@@ -104,53 +111,22 @@ void AEnemyBase::Tick(float DeltaTime)
 }
 void AEnemyBase::CheckAttackTarget()
 {
-	if (!IsInTargetRange(AttackTarget, SightRadius))
+	if (IsOutsideCombatRange())
 	{
-		// Outside sight radius, lose interest
+		ClearAttackTimer();
 		LoseInterest();
-		UE_LOG(LogTemp, Warning, TEXT("Lose Interest"));
+		if (!IsEngaged()) StartPatrol();
 	}
-	else if (!IsInTargetRange(AttackTarget, AttackRadius) && EnemyState != EEnemyActionState::EAS_Chasing)
+	else if (IsOutsideAttackRange() && !IsChasingTarget())
 	{
-		// Outside attack range, chase character
-		ChasePlayer();
+		ClearAttackTimer();
+		if (!IsEngaged()) ChasePlayer();
 	}
-	else if (IsInTargetRange(AttackTarget, AttackRadius) && EnemyState != EEnemyActionState::EAS_Attacking)
+	else if (CanAttack())
 	{
-		// Inside attack range, attack character
-		AttackPlayer();
+		SetAttackTimer();
 	}
-
 }
-
-void AEnemyBase::ChasePlayer()
-{
-	EnemyState = EEnemyActionState::EAS_Chasing;
-	GetWorldTimerManager().ClearTimer(PatrolTimer);
-	GetCharacterMovement()->MaxWalkSpeed = RunningSpeed;
-	MoveToTarget(AttackTarget);
-	UE_LOG(LogTemp, Warning, TEXT("Chase Player"));
-}
-
-void AEnemyBase::AttackPlayer()
-{
-	EnemyState = EEnemyActionState::EAS_Attacking;
-	// TODO: Attack montage
-	UE_LOG(LogTemp, Warning, TEXT("Attack"));
-}
-
-void AEnemyBase::LoseInterest()
-{
-	AttackTarget = nullptr;
-	if (HealthBarWidget)
-	{
-		HealthBarWidget->SetVisibility(false);
-	}
-	EnemyState = EEnemyActionState::EAS_Patroling;
-	GetCharacterMovement()->MaxWalkSpeed = WalkingSpeed;
-	MoveToTarget(PatrolTarget);
-}
-
 void AEnemyBase::CheckPatrolTarget()
 {
 	if (IsInTargetRange(PatrolTarget, PatrolRadius))
@@ -164,40 +140,25 @@ void AEnemyBase::CheckPatrolTarget()
 
 void AEnemyBase::OnDeath()
 {
-	//PlayDeath Montage
-	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
-	if(AnimInstance && OnDeathMontage)
+	EnemyState=EEnemyActionState::EAS_Dead;
+	ClearAttackTimer();
+	
+	PlayDeathMontage();
+	
+	DisableCapsule();
+	SetLifeSpan(LifeSpan);
+	HideHealthBar();
+}
+
+int32 AEnemyBase::PlayDeathMontage()
+{
+	const int32 selection = Super::PlayDeathMontage();
+	TEnumAsByte<EDeathposes>Pose(selection);
+	if (Pose<EDeathposes::EDP_MAX)
 	{
-		const int32 Selection= FMath::RandRange(0,3);
-		FName SectionName =FName();
-		switch (Selection)
-		{
-		case 0:
-			SectionName=FName("Death1");
-			Deathpose= EDeathposes::EDP_Death1;
-			break;
-		case 1:
-			SectionName=FName("Death2");
-			Deathpose= EDeathposes::EDP_Death2;
-			break;
-		case 2:
-			SectionName=FName("Death3");
-			Deathpose= EDeathposes::EDP_Death3;
-			break;	
-		case 3:
-			SectionName=FName("Death4");
-			Deathpose= EDeathposes::EDP_Death4;
-			break;
-		}
-		AnimInstance->Montage_Play(OnDeathMontage);
-		AnimInstance->Montage_JumpToSection(SectionName,OnDeathMontage);
+		Deathpose = Pose;
 	}
-	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	SetLifeSpan(3.f);
-	if (HealthBarWidget)
-	{
-		HealthBarWidget->SetVisibility(false);
-	}
+	return selection;
 }
 
 bool AEnemyBase::IsInTargetRange(AActor* TargetActor, double RangeRadius)
@@ -242,14 +203,27 @@ AActor* AEnemyBase::ChoosePatrolTarget()
 
 void AEnemyBase::OnTargetPerceived(AActor* SensedActor, FAIStimulus Stimulus)
 {
-	if (EnemyState != EEnemyActionState::EAS_Patroling) return;
-	if (!Stimulus.WasSuccessfullySensed()) return; // fired when sight is lost too
+	if (!Stimulus.WasSuccessfullySensed()) return; // also fires when sight is lost
 	APawn* SeenPawn = Cast<APawn>(SensedActor);
-	if (SeenPawn && SeenPawn->ActorHasTag(FName("Player")))
+
+	const bool bShouldChaseTarget =
+		SeenPawn &&
+		EnemyState != EEnemyActionState::EAS_Dead &&
+		EnemyState != EEnemyActionState::EAS_Chasing &&
+		EnemyState < EEnemyActionState::EAS_Attacking &&
+		SeenPawn->ActorHasTag(FName("Player"));
+
+	if (bShouldChaseTarget)
 	{
 		AttackTarget = SeenPawn;
 		ChasePlayer();
 	}
+}
+
+bool AEnemyBase::CanAttack()
+{
+	bool bCanAttack= IsInAttackRange() && !IsAttackingTarget() && !IsEngaged() && !IsDead();
+	return bCanAttack;
 }
 
 
@@ -264,49 +238,25 @@ float AEnemyBase::SetPatrolWaitRange(float min, float max)
 	return FMath::RandRange(min,max);
 }
 
-
-void AEnemyBase::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
-{
-	Super::SetupPlayerInputComponent(PlayerInputComponent);
-
-}
-
 void AEnemyBase::WhenGetHit_Implementation(const FVector& ImpactPoint)
 {
-	if (HealthBarWidget)
-	{
-		HealthBarWidget->SetVisibility(true);
-	}
-	
-	if (Attributes && Attributes->IsAlive())
+	ShowHealthBar();
+	if (IsAlive())
 	{
 		DirectionalHitReact(ImpactPoint);
 	}
-	else
-	{
-		OnDeath();
-	}
-	if (OnHitSound)
-	{
-		UGameplayStatics::PlaySoundAtLocation(this,OnHitSound,ImpactPoint);
-	}
-	if (BloodSplatter)
-	{
-		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, BloodSplatter,ImpactPoint);
-	}
-	
+	else OnDeath();
+	SpawnHitParticles(ImpactPoint);
+	PlayHitSound(ImpactPoint);
 }
 
 //Taking Damage When Hit
 float AEnemyBase::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser)
 {
-	if (Attributes && HealthBarWidget)
-	{
-		Attributes->ReceiveDamage(DamageAmount);
-		HealthBarWidget->SetHealthBarPercentage(Attributes->GetHealthPercentage());
-	
-	}
-	AttackTarget=EventInstigator->GetPawn();
+	HandleDamage(DamageAmount);
+	// Don't re-engage if this hit killed us (TakeDamage runs before WhenGetHit/OnDeath)
+	if (IsDead() || !Attributes || !Attributes->IsAlive()) return DamageAmount;
+	AttackTarget = EventInstigator ? EventInstigator->GetPawn() : nullptr;
 	ChasePlayer();
 	return DamageAmount;
 }
@@ -318,5 +268,111 @@ void AEnemyBase::Destroyed()
 	{
 		EquippedWeapon->Destroy();
 	}
+}
+
+//NPC AI
+void AEnemyBase::HideHealthBar()
+{
+	if (HealthBarWidget)
+	{
+		HealthBarWidget->SetVisibility(false);
+	}
+}
+
+void AEnemyBase::ShowHealthBar()
+{
+	if (HealthBarWidget)
+	{
+		HealthBarWidget->SetVisibility(true);
+	}
+}
+void AEnemyBase::LoseInterest()
+{
+	AttackTarget = nullptr;
+	HideHealthBar();
+}
+
+void AEnemyBase::StartPatrol()
+{
+		EnemyState = EEnemyActionState::EAS_Patroling;
+		GetCharacterMovement()->MaxWalkSpeed = WalkingSpeed;
+		MoveToTarget(PatrolTarget);
+}
+void AEnemyBase::ChasePlayer()
+{
+	EnemyState = EEnemyActionState::EAS_Chasing;
+	ClearPatrolTimer();
+	GetCharacterMovement()->MaxWalkSpeed = ChaseSpeed;
+	MoveToTarget(AttackTarget);
+}
+
+bool AEnemyBase::IsOutsideCombatRange()
+{
+	return !IsInTargetRange(AttackTarget, SightRadius);
+}
+
+bool AEnemyBase::IsOutsideAttackRange()
+{
+	return !IsInTargetRange(AttackTarget, AttackRadius);
+}
+
+bool AEnemyBase::IsChasingTarget()
+{
+	return EnemyState == EEnemyActionState::EAS_Chasing;
+}
+
+bool AEnemyBase::IsInAttackRange()
+{
+	return IsInTargetRange(AttackTarget,AttackRadius);
+}
+
+bool AEnemyBase::IsAttackingTarget()
+{
+	return EnemyState==EEnemyActionState::EAS_Attacking;
+}
+
+bool AEnemyBase::IsDead()
+{
+	return EnemyState == EEnemyActionState::EAS_Dead;
+}
+
+bool AEnemyBase::IsEngaged()
+{
+	return EnemyState == EEnemyActionState::EAS_Engaged;
+}
+
+void AEnemyBase::ClearPatrolTimer()
+{
+	GetWorldTimerManager().ClearTimer(PatrolTimer);
+}
+
+//combat
+
+void AEnemyBase::Attack()
+{
+	Super::Attack();
+	EnemyState = EEnemyActionState::EAS_Engaged; // attack montage is playing
+	PlayAttackMontage();
+}
+
+// Called by the AttackEnd anim notify in the enemy's attack montage (via ABP_Alien)
+void AEnemyBase::AttackEnd()
+{
+	if (IsDead()) return;
+	EnemyState = EEnemyActionState::EAS_NoState; // free to decide again: attack, chase or patrol
+	CheckAttackTarget();
+}
+
+void AEnemyBase::SetAttackTimer()
+{
+	EnemyState = EEnemyActionState::EAS_Attacking;
+	const float AttackTime= FMath::RandRange(AttackMin,AttackMax);
+	GetWorldTimerManager().SetTimer(AttackTimer,this, &AEnemyBase::Attack, AttackTime);
+	
+}
+
+void AEnemyBase::ClearAttackTimer()
+{
+	GetWorldTimerManager().ClearTimer(AttackTimer);
 }
 

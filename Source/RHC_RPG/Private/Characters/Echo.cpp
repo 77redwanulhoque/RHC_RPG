@@ -153,7 +153,7 @@ void AEcho::EKeyPressed()
 
 void AEcho::Attack()
 {
-		
+	Super::Attack();
 	if (CanAttack())
 	{
 		PlayAttackMontage();
@@ -179,33 +179,6 @@ bool AEcho::CanEquip()
 	return	ActionState==ECharacterActionState::EAS_UnOccupied &&
 			CharacterStates==ECharacterStates::ECS_Unequipped&&
 			EquippedWeapon;		
-}
-
-
-
-//Attack Montage
-void AEcho::PlayAttackMontage()
-{
-	UAnimInstance* AnimInstance=GetMesh()->GetAnimInstance();
-	if (AnimInstance && AttackMontage)
-	{
-		AnimInstance->Montage_Play(AttackMontage);
-		const int32 Selection= FMath::RandRange(0,2);
-		FName SectionName =FName();
-		switch (Selection)
-		{
-		case 0:
-			SectionName=FName("Attack1");
-			break;
-		case 1:
-			SectionName=FName("Attack2");
-			break;
-		case 2:
-			SectionName=FName("Attack3");
-			break;	
-		}
-		AnimInstance->Montage_JumpToSection(SectionName,AttackMontage);
-	}
 }
 
 // Equip or Unequip Montage

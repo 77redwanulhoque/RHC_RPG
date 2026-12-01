@@ -2,9 +2,13 @@
 
 
 #include "Characters/CharacterBase.h"
+
+#include "NiagaraFunctionLibrary.h"
 #include "Components/BoxComponent.h"
 #include "Items/Weapons/Weapon.h"
 #include "Components/AttributeComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Kismet/GameplayStatics.h"
 
 ACharacterBase::ACharacterBase()
 {
@@ -19,12 +23,22 @@ void ACharacterBase::BeginPlay()
 	
 }
 
+void ACharacterBase::DisableCapsule()
+{
+	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+}
+
 void ACharacterBase::Attack()
 {
 }
 
 void ACharacterBase::OnDeath()
 {
+}
+
+bool ACharacterBase::IsAlive()
+{
+	return Attributes && Attributes->IsAlive();
 }
 
 void ACharacterBase::AttackEnd()
@@ -63,8 +77,39 @@ void ACharacterBase::DirectionalHitReact(const FVector& ImpactPoint)
 	PlayHitReactMontage(SectionToPlay);
 }
 
-void ACharacterBase::PlayAttackMontage()
+void ACharacterBase::PlayHitSound(const FVector& ImpactPoint)
 {
+	if (OnHitSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this,OnHitSound,ImpactPoint);
+	}
+}
+
+void ACharacterBase::SpawnHitParticles(const FVector& ImpactPoint)
+{
+	if (BloodSplatter)
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, BloodSplatter,ImpactPoint);
+	}
+}
+
+void ACharacterBase::HandleDamage(float DamageAmount)
+{
+	if (Attributes)
+	{
+		Attributes->ReceiveDamage(DamageAmount);
+	}
+
+}
+
+
+int32 ACharacterBase::PlayRandomMontageSection(UAnimMontage* Montage, const TArray<FName>& MontageSectionNames)
+{
+	if (MontageSectionNames.Num()<=0) return -1; // no sections: nothing played
+	const int32 MaxSectionIndex = MontageSectionNames.Num()-1;
+	const int32 Selection= FMath::RandRange(0,MaxSectionIndex);
+	PlayMontageSection(Montage,MontageSectionNames[Selection]);
+	return Selection;
 }
 
 void ACharacterBase::PlayHitReactMontage(const FName& SectionName)
@@ -75,6 +120,26 @@ void ACharacterBase::PlayHitReactMontage(const FName& SectionName)
 		AnimInstance->Montage_Play(OnHitMontage);
 		AnimInstance->Montage_JumpToSection(SectionName,OnHitMontage);
 	}
+}
+
+void ACharacterBase::PlayMontageSection(UAnimMontage* Montage, const FName& SectionName)
+{
+	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
+	if(AnimInstance && Montage)
+	{
+		AnimInstance->Montage_Play(Montage);
+		AnimInstance->Montage_JumpToSection(SectionName,Montage);
+	}
+}
+
+int32 ACharacterBase::PlayAttackMontage()
+{
+	return PlayRandomMontageSection(AttackMontage, AttackMontageSectionNames);
+}
+
+int32 ACharacterBase::PlayDeathMontage()
+{
+	return PlayRandomMontageSection(OnDeathMontage, DeathMontageSectionNames);
 }
 
 bool ACharacterBase::CanAttack()
