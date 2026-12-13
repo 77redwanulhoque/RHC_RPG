@@ -25,10 +25,6 @@ AWeapon::AWeapon(const FObjectInitializer& ObjectInitializer)
 	BladeStartLocation->SetupAttachment(GetRootComponent());
 	BladeEndLocation=CreateDefaultSubobject<USceneComponent>(TEXT("EndLocation"));
 	BladeEndLocation->SetupAttachment(GetRootComponent());
-	
-	
-		
-	
 }
 
 void AWeapon::AttachMeshToSocket(USceneComponent* InParent, FName InSocketName)
@@ -39,22 +35,13 @@ void AWeapon::AttachMeshToSocket(USceneComponent* InParent, FName InSocketName)
 
 void AWeapon::EquiItem(USceneComponent* InParent, FName InSocketName, AActor* WeaponOwner, APawn* WeaponInstigator)
 {
+	ItemState=EItemState::EIS_Equippeed;
 	SetOwner(WeaponOwner);
 	SetInstigator(WeaponInstigator);
 	AttachMeshToSocket(InParent, InSocketName);
-	ItemState=EItemState::EIS_Equippeed;
-	if (EquipSound)
-	{
-		UGameplayStatics::PlaySoundAtLocation(this, EquipSound, GetActorLocation());
-	}
-	if (Sphere)
-	{
-		Sphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	}
-	if (NSEmbers)
-	{
-		NSEmbers->Deactivate();
-	}
+	PlayEquipSound();
+	DisableSphereCollision();
+	DisableEmbers();
 }
 
 void AWeapon::BeginPlay()
@@ -64,57 +51,83 @@ void AWeapon::BeginPlay()
 	WeaponCollisionBox->OnComponentBeginOverlap.AddDynamic(this, &AWeapon::OnBoxOverlap);
 }
 
-void AWeapon::OnSphereOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+void AWeapon::ExecuteGetHit(const FHitResult& BoxHitResult)
 {
-	Super::OnSphereOverlap(OverlappedComponent, OtherActor, OtherComp, OtherBodyIndex, bFromSweep, SweepResult);
-}
-
-void AWeapon::OnSphereEndOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,UPrimitiveComponent* OtherComp, int32 OtherBodyIndex)
-{
-	Super::OnSphereEndOverlap(OverlappedComponent, OtherActor, OtherComp, OtherBodyIndex);
+	AActor* HitActor = BoxHitResult.GetActor();
+	if (HitActor && HitActor->Implements<UOnHitInterface>())
+	{
+		IOnHitInterface::Execute_WhenGetHit(HitActor, BoxHitResult.ImpactPoint);
+	}
 }
 
 void AWeapon::OnBoxOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp,int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+{
+	if (ActorIsSameType(OtherActor)) return; // no friendly fire between enemies
+
+	FHitResult BoxHitResult;
+	BoxTrace(BoxHitResult);
+	
+	if (BoxHitResult.GetActor() && !ActorIsSameType(BoxHitResult.GetActor()))
+	{
+		UGameplayStatics::ApplyDamage(BoxHitResult.GetActor(),DamageToCause,GetInstigator()->GetController(),this,UDamageType::StaticClass());
+		ExecuteGetHit(BoxHitResult);
+		CreateFields(BoxHitResult.ImpactPoint);
+	}
+}
+
+void AWeapon::BoxTrace(FHitResult& HitResult)
 {
 	const FVector StartLocation = BladeStartLocation->GetComponentLocation();
 	const FVector EndLocation = BladeEndLocation->GetComponentLocation();
 	TArray<AActor*> ActorsToIgnore;
 	ActorsToIgnore.Add(this);
+	ActorsToIgnore.Add(GetOwner()); // never hit whoever is holding this weapon
 	
 	for (AActor* Actor : IgnoreActors)
 	{
 		ActorsToIgnore.AddUnique(Actor);
 	}
 	
-	FHitResult BoxHitResult;
-	
 	UKismetSystemLibrary::BoxTraceSingle(
 		this,
 		StartLocation,
 		EndLocation,
-		FVector(5.f,5.f,5.f),
+		BoxTraceExtent,
 		BladeStartLocation->GetComponentRotation(), 
 		ETraceTypeQuery::TraceTypeQuery1,
 		false,ActorsToIgnore,
-		EDrawDebugTrace::ForDuration,
-		BoxHitResult,
+		bShowBoxDebug ? EDrawDebugTrace::ForDuration : EDrawDebugTrace::None,
+		HitResult,
 		true
 		);
-	AActor* HitActor = BoxHitResult.GetActor();
-	if (HitActor && !IgnoreActors.Contains(HitActor))
+	IgnoreActors.AddUnique(HitResult.GetActor());
+}
+
+void AWeapon::PlayEquipSound()
+{
+	if (EquipSound)
 	{
-		UGameplayStatics::ApplyDamage(
-			HitActor,
-			DamageToCause,
-			GetInstigator()->GetController(),
-			this,
-			UDamageType::StaticClass());
-		
-		IgnoreActors.AddUnique(HitActor);
-		if (HitActor->Implements<UOnHitInterface>())
-		{
-			IOnHitInterface::Execute_WhenGetHit(HitActor, BoxHitResult.ImpactPoint);
-		}
-		CreateFields(BoxHitResult.ImpactPoint);
+		UGameplayStatics::PlaySoundAtLocation(this, EquipSound, GetActorLocation());
 	}
+}
+
+void AWeapon::DisableSphereCollision()
+{
+	if (Sphere)
+	{
+		Sphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+}
+
+void AWeapon::DisableEmbers()
+{
+	if (NSEmbers)
+	{
+		NSEmbers->Deactivate();
+	}
+}
+bool AWeapon::ActorIsSameType(AActor* OtherActor) const
+{
+	return GetOwner() && OtherActor &&
+		GetOwner()->ActorHasTag(FName("Enemy")) && OtherActor->ActorHasTag(FName("Enemy"));
 }

@@ -4,15 +4,9 @@
 #include "EnemyClasses/EnemyBase.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/CapsuleComponent.h"
-#include "RHC_RPG/DebugMacros.h"
-#include "Kismet/KismetSystemLibrary.h"
-#include "Kismet/GameplayStatics.h"
-#include "NiagaraFunctionLibrary.h"
-#include "NiagaraComponent.h"
 #include "Components/AttributeComponent.h"
 #include "HUD/HealthBarWidgetComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "Characters/CharacterTypes.h"
 #include "AIController.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "Perception/AIPerceptionComponent.h"
@@ -53,18 +47,8 @@ AEnemyBase::AEnemyBase()
 	AIPerception->SetDominantSense(SightConfig->GetSenseImplementation());
 }
 
-void AEnemyBase::BeginPlay()
+void AEnemyBase::SpawnDefaultWeapon()
 {
-	Super::BeginPlay();
-	HideHealthBar();
-	EnemyController= Cast<AAIController>(GetController());
-	GetCharacterMovement()->MaxWalkSpeed = WalkingSpeed;
-	MoveToTarget(PatrolTarget);
-	if (AIPerception)
-	{
-		ApplySightSettings();
-		AIPerception->OnTargetPerceptionUpdated.AddDynamic(this, &AEnemyBase::OnTargetPerceived);
-	}
 	UWorld* World = GetWorld();
 	if (World &&  WeaponClass)
 	{
@@ -77,24 +61,22 @@ void AEnemyBase::BeginPlay()
 	}
 }
 
-void AEnemyBase::HandleDamage(float DamageAmount)
+void AEnemyBase::BeginPlay()
 {
-	Super::HandleDamage(DamageAmount);
-	if (HealthBarWidget)
+	Super::BeginPlay();
+	Tags.Add(FName("Enemy"));
+	HideHealthBar();
+	EnemyController= Cast<AAIController>(GetController());
+	GetCharacterMovement()->MaxWalkSpeed = WalkingSpeed;
+	MoveToTarget(PatrolTarget);
+	if (AIPerception)
 	{
-		HealthBarWidget->SetHealthBarPercentage(Attributes->GetHealthPercentage());
+		ApplySightSettings();
+		AIPerception->OnTargetPerceptionUpdated.AddDynamic(this, &AEnemyBase::OnTargetPerceived);
 	}
+	SpawnDefaultWeapon();
 }
 
-
-void AEnemyBase::ApplySightSettings()
-{
-	if (!AIPerception || !SightConfig) return;
-	SightConfig->SightRadius = SightRadius;
-	SightConfig->LoseSightRadius = FMath::Max(LoseSightRadius, SightRadius);
-	SightConfig->PeripheralVisionAngleDegrees = SightHalfAngle;
-	AIPerception->ConfigureSense(*SightConfig);
-}
 void AEnemyBase::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
@@ -109,6 +91,25 @@ void AEnemyBase::Tick(float DeltaTime)
 	}
 	
 }
+
+void AEnemyBase::HandleDamage(float DamageAmount)
+{
+	Super::HandleDamage(DamageAmount);
+	if (HealthBarWidget)
+	{
+		HealthBarWidget->SetHealthBarPercentage(Attributes->GetHealthPercentage());
+	}
+}
+
+void AEnemyBase::ApplySightSettings()
+{
+	if (!AIPerception || !SightConfig) return;
+	SightConfig->SightRadius = SightRadius;
+	SightConfig->LoseSightRadius = FMath::Max(LoseSightRadius, SightRadius);
+	SightConfig->PeripheralVisionAngleDegrees = SightHalfAngle;
+	AIPerception->ConfigureSense(*SightConfig);
+}
+
 void AEnemyBase::CheckAttackTarget()
 {
 	if (IsOutsideCombatRange())
@@ -127,16 +128,15 @@ void AEnemyBase::CheckAttackTarget()
 		SetAttackTimer();
 	}
 }
+
 void AEnemyBase::CheckPatrolTarget()
 {
 	if (IsInTargetRange(PatrolTarget, PatrolRadius))
 	{
 		PatrolTarget= ChoosePatrolTarget();
-		GetWorldTimerManager().SetTimer(PatrolTimer,this, &AEnemyBase::OnPatrolTimerEnd,SetPatrolWaitRange(3.f,10.f));
+		GetWorldTimerManager().SetTimer(PatrolTimer,this, &AEnemyBase::OnPatrolTimerEnd,SetPatrolWaitRange(PatrolWaitMin,PatrolWaitMax));
 	}
 }
-
-
 
 void AEnemyBase::OnDeath()
 {
@@ -168,14 +168,13 @@ bool AEnemyBase::IsInTargetRange(AActor* TargetActor, double RangeRadius)
 	return DistanceToTarget<=RangeRadius;
 }
 
-void AEnemyBase::MoveToTarget(AActor* TargetActor)
+void AEnemyBase::MoveToTarget(AActor* TargetActor, float AcceptanceRadius)
 {
 	
 	if (EnemyController== nullptr || TargetActor == nullptr) return;
 		FAIMoveRequest MoveRequest;
 		MoveRequest.SetGoalActor(TargetActor);
-		MoveRequest.SetAcceptanceRadius(10.f);
-		FNavPathSharedPtr NavPath;
+		MoveRequest.SetAcceptanceRadius(AcceptanceRadius);
 		EnemyController->MoveTo(MoveRequest);
 }
 
@@ -211,7 +210,7 @@ void AEnemyBase::OnTargetPerceived(AActor* SensedActor, FAIStimulus Stimulus)
 		EnemyState != EEnemyActionState::EAS_Dead &&
 		EnemyState != EEnemyActionState::EAS_Chasing &&
 		EnemyState < EEnemyActionState::EAS_Attacking &&
-		SeenPawn->ActorHasTag(FName("Player"));
+		SeenPawn->ActorHasTag(FName("EngageableTarget"));
 
 	if (bShouldChaseTarget)
 	{
@@ -225,7 +224,6 @@ bool AEnemyBase::CanAttack()
 	bool bCanAttack= IsInAttackRange() && !IsAttackingTarget() && !IsEngaged() && !IsDead();
 	return bCanAttack;
 }
-
 
 void AEnemyBase::OnPatrolTimerEnd()
 {
@@ -286,6 +284,7 @@ void AEnemyBase::ShowHealthBar()
 		HealthBarWidget->SetVisibility(true);
 	}
 }
+
 void AEnemyBase::LoseInterest()
 {
 	AttackTarget = nullptr;
@@ -298,12 +297,13 @@ void AEnemyBase::StartPatrol()
 		GetCharacterMovement()->MaxWalkSpeed = WalkingSpeed;
 		MoveToTarget(PatrolTarget);
 }
+
 void AEnemyBase::ChasePlayer()
 {
 	EnemyState = EEnemyActionState::EAS_Chasing;
 	ClearPatrolTimer();
 	GetCharacterMovement()->MaxWalkSpeed = ChaseSpeed;
-	MoveToTarget(AttackTarget);
+	MoveToTarget(AttackTarget, ChaseAcceptanceRadius);
 }
 
 bool AEnemyBase::IsOutsideCombatRange()

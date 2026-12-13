@@ -22,11 +22,12 @@ class RHC_RPG_API AEnemyBase : public ACharacterBase
 public:
 	AEnemyBase();
 	virtual void Tick(float DeltaTime) override;
-	virtual void Destroyed() override;
+	
 
 	/** IOnHitInterface / damage */
 	virtual void WhenGetHit_Implementation(const FVector& ImpactPoint) override;
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
+	virtual void Destroyed() override;
 
 protected:
 	virtual void BeginPlay() override;
@@ -45,7 +46,7 @@ protected:
 	void CheckAttackTarget();
 	void CheckPatrolTarget();
 	bool IsInTargetRange(AActor* TargetActor, double RangeRadius);
-	void MoveToTarget(AActor* TargetActor);
+	void MoveToTarget(AActor* TargetActor, float AcceptanceRadius = 10.f);
 	AActor* ChoosePatrolTarget();
 
 	/** AI perception callback */
@@ -95,6 +96,7 @@ private:
 	/** Combat */
 	void SetAttackTimer();
 	void ClearAttackTimer();
+	void SpawnDefaultWeapon();
 
 	/** Health bar */
 	void ShowHealthBar();
@@ -135,6 +137,10 @@ private:
 	UPROPERTY(EditAnywhere, Category = "AI Navigation")
 	double AttackRadius = 150.f;
 
+	/** How close (capsule edge to capsule edge) the enemy gets before it stops chasing. Keep it small enough that it ends up inside AttackRadius. */
+	UPROPERTY(EditAnywhere, Category = "AI Navigation")
+	float ChaseAcceptanceRadius = 50.f;
+
 	/** Perception (sight) */
 	UPROPERTY(EditAnywhere, Category = "AI Perception", meta = (ClampMin = "0.0", Units = "cm"))
 	float SightRadius = 1500.f;
@@ -153,5 +159,11 @@ private:
 	float AttackMin = 0.f;
 
 	UPROPERTY(EditAnywhere, Category = Combat)
-	float AttackMax = 3.f;
+	float AttackMax = 2.f;
+	
+	UPROPERTY(EditAnywhere, Category = Patrol)
+	float PatrolWaitMin = 0.f;
+	
+	UPROPERTY(EditAnywhere, Category = Patrol)
+	float PatrolWaitMax = 3.f;
 };

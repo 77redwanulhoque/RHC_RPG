@@ -13,6 +13,7 @@
 #include "Items/Weapons/Weapon.h"
 #include "Animation/AnimMontage.h"
 #include "Components/BoxComponent.h"
+#include "Components/StaticMeshComponent.h"
 
 
 // Sets default values
@@ -26,6 +27,13 @@ AEcho::AEcho()
 	
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->RotationRate = FRotator(0.f, 400.f, 0.f);
+	
+	GetMesh()->SetCollisionObjectType(ECollisionChannel::ECC_WorldDynamic);
+	GetMesh()->SetCollisionResponseToAllChannels(ECR_Ignore);
+	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Visibility, ECR_Block);
+	GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_WorldDynamic, ECR_Overlap);
+	GetMesh()->SetGenerateOverlapEvents(true);
+	
 	
 	
 	//camera boom/spring arm
@@ -45,26 +53,14 @@ AEcho::AEcho()
 	Eyebrows = CreateDefaultSubobject<UGroomComponent>(TEXT("Eyebrows"));
 	Eyebrows->SetupAttachment(GetMesh());
 	Eyebrows->AttachmentName = FString("head");
-	
-	
-
 }
-
 
 void AEcho::BeginPlay()
 {
 	Super::BeginPlay();
-	Tags.Add(FName("Player"));
+	Tags.Add(FName("EngageableTarget"));
 	
 }
-
-
-void AEcho::Tick(float DeltaTime)
-{
-	Super::Tick(DeltaTime);
-
-}
-
 
 void AEcho::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
@@ -80,7 +76,11 @@ void AEcho::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 
 }
 
-
+void AEcho::WhenGetHit_Implementation(const FVector& ImpactPoint)
+{
+	SpawnHitParticles(ImpactPoint);
+	PlayHitSound(ImpactPoint);
+}
 
 void AEcho::MoveForward(float AxisValue)
 {
@@ -151,6 +151,11 @@ void AEcho::EKeyPressed()
 	
 }
 
+bool AEcho::CanAttack()
+{
+	return ActionState==ECharacterActionState::EAS_UnOccupied && CharacterStates!=ECharacterStates::ECS_Unequipped;	
+}
+
 void AEcho::Attack()
 {
 	Super::Attack();
@@ -160,12 +165,6 @@ void AEcho::Attack()
 		ActionState=ECharacterActionState::EAS_Attacking;
 	}
 }
-bool AEcho::CanAttack()
-{
-	return ActionState==ECharacterActionState::EAS_UnOccupied && CharacterStates!=ECharacterStates::ECS_Unequipped;	
-}
-
-
 
 bool AEcho::CanUnequip()
 {
@@ -192,6 +191,7 @@ void AEcho::PlayEquipMontage(const FName& SectionName)
 		
 	}
 }
+
 void AEcho::DisarmWeapon()
 {
 	if (EquippedWeapon)

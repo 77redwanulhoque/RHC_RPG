@@ -24,8 +24,10 @@ class RHC_RPG_API AEcho : public ACharacterBase
 
 public:
 	AEcho();
-	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+	
+	/** IOnHitInterface / damage */
+	virtual void WhenGetHit_Implementation(const FVector& ImpactPoint) override;
 
 	
 
@@ -59,13 +61,7 @@ protected:
 	
 	
 private:
-	
-	//E States
-	ECharacterStates CharacterStates=ECharacterStates::ECS_Unequipped;
-	
-	UPROPERTY(BlueprintReadWrite, meta=(AllowPrivateAccess=true))
-	ECharacterActionState ActionState=ECharacterActionState::EAS_UnOccupied;
-	
+	//Character Components
 	UPROPERTY(VisibleAnywhere)
 	USpringArmComponent* CameraBoom;
 
@@ -87,6 +83,11 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category=Montage)
 	UAnimMontage* EquipMontage;
 	
+	//E States
+	ECharacterStates CharacterStates=ECharacterStates::ECS_Unequipped;
+	
+	UPROPERTY(BlueprintReadWrite, meta=(AllowPrivateAccess=true))
+	ECharacterActionState ActionState=ECharacterActionState::EAS_UnOccupied;
 	
 public:
 	FORCEINLINE void SetOverlappedItem(AItem* Item){OverlappedItem = Item;}
