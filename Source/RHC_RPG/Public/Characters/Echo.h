@@ -24,6 +24,8 @@ class RHC_RPG_API AEcho : public ACharacterBase
 
 public:
 	AEcho();
+
+	virtual void Jump() override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 	
@@ -65,6 +67,8 @@ protected:
 	
 	
 private:
+	bool IsUnOccupied();
+	
 	//Character Components
 	UPROPERTY(VisibleAnywhere)
 	USpringArmComponent* CameraBoom;
@@ -92,6 +96,14 @@ private:
 	
 	UPROPERTY(BlueprintReadWrite, meta=(AllowPrivateAccess=true))
 	ECharacterActionState ActionState=ECharacterActionState::EAS_UnOccupied;
+	
+	//UI
+	UPROPERTY()
+	class UCharacterOverlay* CharacterOverlay;
+	
+	void InitializeCharacterOverlay();
+	void UpdateHUDHealth();
+
 	
 public:
 	FORCEINLINE void SetOverlappedItem(AItem* Item){OverlappedItem = Item;}

@@ -14,6 +14,9 @@
 #include "Animation/AnimMontage.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "HUD/GameHUD.h"
+#include "HUD/CharacterOverlay.h"
+#include "Components/AttributeComponent.h"
 
 
 // Sets default values
@@ -55,11 +58,46 @@ AEcho::AEcho()
 	Eyebrows->AttachmentName = FString("head");
 }
 
+bool AEcho::IsUnOccupied()
+{
+	return ActionState == ECharacterActionState::EAS_UnOccupied;
+}
+
+void AEcho::Jump()
+{
+	if (IsUnOccupied())
+	{
+		Super::Jump();
+	}
+}
+
+
 void AEcho::BeginPlay()
 {
 	Super::BeginPlay();
 	Tags.Add(FName("EngageableTarget"));
+	InitializeCharacterOverlay();
+}
+
+void AEcho::InitializeCharacterOverlay()
+{
+	APlayerController* PlayerController= Cast<APlayerController>(GetController());
 	
+	if (PlayerController)
+	{
+		AGameHUD* HUD = Cast<AGameHUD>(PlayerController->GetHUD());
+		if (HUD)
+		{
+			CharacterOverlay =  HUD->GetOverlay();
+			if (CharacterOverlay && Attributes)
+			{
+				CharacterOverlay->SetHealthBarPercent(Attributes->GetHealthPercentage());
+				CharacterOverlay->SetStaminaBarPercent(1.f);
+				CharacterOverlay->SetGoldCount(0);
+				CharacterOverlay->SetSoulCount(0);
+			}
+		}
+	}
 }
 
 void AEcho::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -70,17 +108,22 @@ void AEcho::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	PlayerInputComponent->BindAxis(FName("Turn"), this, &AEcho::Turn);
 	PlayerInputComponent->BindAxis(FName("LookUp"), this, &AEcho::LookUp);
 	
-	PlayerInputComponent->BindAction(FName("Jump"), IE_Pressed, this, &ACharacter::Jump);
+	PlayerInputComponent->BindAction(FName("Jump"), IE_Pressed, this, &AEcho::Jump);
 	PlayerInputComponent->BindAction(FName("Equip"),IE_Pressed,this,&AEcho::EKeyPressed );
 	PlayerInputComponent->BindAction(FName("Attack"),IE_Pressed,this,&AEcho::Attack );
 
 }
 
+
+
 float AEcho::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator,AActor* DamageCauser)
 {
 	HandleDamage(DamageAmount);
+	UpdateHUDHealth();
 	return DamageAmount;
 }
+
+
 
 void AEcho::WhenGetHit_Implementation(const FVector& ImpactPoint,  AActor* AttackedBy)
 {
@@ -233,7 +276,13 @@ void AEcho::AttackEnd()
 	ActionState=ECharacterActionState::EAS_UnOccupied;
 }
 
-
+void AEcho::UpdateHUDHealth()
+{
+	if (CharacterOverlay && Attributes)
+	{
+		CharacterOverlay->SetHealthBarPercent(Attributes->GetHealthPercentage());
+	}
+}
 
 
 

@@ -16,8 +16,8 @@ void AGameHUD::BeginPlay()
 		APlayerController* PlayerController= World->GetFirstPlayerController();
 		if (PlayerController && OverlayClass)
 		{
-			GameOverlay =  CreateWidget<UCharacterOverlay>(PlayerController,OverlayClass);
-			GameOverlay->AddToViewport();
+			CharacterOverlay =  CreateWidget<UCharacterOverlay>(PlayerController,OverlayClass);
+			CharacterOverlay->AddToViewport();
 		}
 		
 	}

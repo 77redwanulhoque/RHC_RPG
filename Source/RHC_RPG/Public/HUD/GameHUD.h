@@ -21,5 +21,7 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category=GameHUD)
 	TSubclassOf<UCharacterOverlay> OverlayClass;
 	UPROPERTY()
-	UCharacterOverlay* GameOverlay;
+	UCharacterOverlay* CharacterOverlay;
+public:
+	FORCEINLINE UCharacterOverlay* GetOverlay() const { return CharacterOverlay; }
 };
