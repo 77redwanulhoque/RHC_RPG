@@ -27,6 +27,7 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void WhenGetHit_Implementation(const FVector& ImpactPoint,  AActor* AttackedBy) override;
 	void DisableCapsule();
 
 	/** Combat */

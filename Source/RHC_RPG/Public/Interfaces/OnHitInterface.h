@@ -24,5 +24,5 @@ class RHC_RPG_API IOnHitInterface
 public:
 	
 	UFUNCTION(BlueprintNativeEvent)
-	void WhenGetHit(const FVector& ImpactPoint);
+	void WhenGetHit(const FVector& ImpactPoint, AActor* AttackedBy);
 };

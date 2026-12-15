@@ -23,6 +23,18 @@ void ACharacterBase::BeginPlay()
 	
 }
 
+void ACharacterBase::WhenGetHit_Implementation(const FVector& ImpactPoint,  AActor* AttackedBy)
+{
+	IOnHitInterface::WhenGetHit_Implementation(ImpactPoint, AttackedBy);
+	if (IsAlive() && AttackedBy)
+	{
+		DirectionalHitReact(AttackedBy->GetActorLocation());
+	}
+	else OnDeath();
+	SpawnHitParticles(ImpactPoint);
+	PlayHitSound(ImpactPoint);
+}
+
 void ACharacterBase::DisableCapsule()
 {
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);

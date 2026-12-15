@@ -21,7 +21,7 @@ public:
 	
 	ADestructableActor();
 	virtual void Tick(float DeltaTime) override;
-	virtual void WhenGetHit_Implementation(const FVector& ImpactPoint) override;
+	virtual void WhenGetHit_Implementation(const FVector& ImpactPoint, AActor* AttackedBy) override;
 
 protected:
 	

@@ -76,10 +76,11 @@ void AEcho::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 
 }
 
-void AEcho::WhenGetHit_Implementation(const FVector& ImpactPoint)
+void AEcho::WhenGetHit_Implementation(const FVector& ImpactPoint,  AActor* AttackedBy)
 {
-	SpawnHitParticles(ImpactPoint);
-	PlayHitSound(ImpactPoint);
+	Super::WhenGetHit_Implementation(ImpactPoint, AttackedBy);
+	ActionState=ECharacterActionState::EAS_hitReaction;
+	SetBladeCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
 void AEcho::MoveForward(float AxisValue)
@@ -214,6 +215,11 @@ void AEcho::FinishedEquipping()
 {
 	ActionState=ECharacterActionState::EAS_UnOccupied;
 
+}
+
+void AEcho::EndHitReact()
+{
+	ActionState=ECharacterActionState::EAS_UnOccupied;
 }
 
 void AEcho::AttackEnd()

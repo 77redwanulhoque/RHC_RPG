@@ -27,7 +27,7 @@ public:
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	
 	/** IOnHitInterface / damage */
-	virtual void WhenGetHit_Implementation(const FVector& ImpactPoint) override;
+	virtual void WhenGetHit_Implementation(const FVector& ImpactPoint,  AActor* AttackedBy) override;
 
 	
 
@@ -58,6 +58,9 @@ protected:
 	void ArmWeapon();
 	UFUNCTION(BlueprintCallable)
 	void FinishedEquipping();
+	UFUNCTION(BlueprintCallable)
+	void EndHitReact();
+	
 	
 	
 private:

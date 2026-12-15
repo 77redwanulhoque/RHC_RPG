@@ -142,12 +142,12 @@ void AEnemyBase::OnDeath()
 {
 	EnemyState=EEnemyActionState::EAS_Dead;
 	ClearAttackTimer();
-	
 	PlayDeathMontage();
-	
 	DisableCapsule();
 	SetLifeSpan(LifeSpan);
 	HideHealthBar();
+	SetBladeCollisionEnabled(ECollisionEnabled::NoCollision);
+
 }
 
 int32 AEnemyBase::PlayDeathMontage()
@@ -236,16 +236,11 @@ float AEnemyBase::SetPatrolWaitRange(float min, float max)
 	return FMath::RandRange(min,max);
 }
 
-void AEnemyBase::WhenGetHit_Implementation(const FVector& ImpactPoint)
+void AEnemyBase::WhenGetHit_Implementation(const FVector& ImpactPoint,  AActor* AttackedBy)
 {
-	ShowHealthBar();
-	if (IsAlive())
-	{
-		DirectionalHitReact(ImpactPoint);
-	}
-	else OnDeath();
-	SpawnHitParticles(ImpactPoint);
-	PlayHitSound(ImpactPoint);
+	Super::WhenGetHit_Implementation(ImpactPoint, AttackedBy);
+	if (!IsDead())ShowHealthBar();
+	ClearPatrolTimer();
 }
 
 //Taking Damage When Hit

@@ -56,7 +56,7 @@ void AWeapon::ExecuteGetHit(const FHitResult& BoxHitResult)
 	AActor* HitActor = BoxHitResult.GetActor();
 	if (HitActor && HitActor->Implements<UOnHitInterface>())
 	{
-		IOnHitInterface::Execute_WhenGetHit(HitActor, BoxHitResult.ImpactPoint);
+		IOnHitInterface::Execute_WhenGetHit(HitActor, BoxHitResult.ImpactPoint,GetOwner());
 	}
 }
 

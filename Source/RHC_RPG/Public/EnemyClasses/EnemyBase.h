@@ -25,7 +25,7 @@ public:
 	
 
 	/** IOnHitInterface / damage */
-	virtual void WhenGetHit_Implementation(const FVector& ImpactPoint) override;
+	virtual void WhenGetHit_Implementation(const FVector& ImpactPoint,  AActor* AttackedBy) override;
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 	virtual void Destroyed() override;
 

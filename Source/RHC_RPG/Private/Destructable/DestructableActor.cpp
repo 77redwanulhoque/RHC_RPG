@@ -48,7 +48,7 @@ void ADestructableActor::Tick(float DeltaTime)
 
 }
 
-void ADestructableActor::WhenGetHit_Implementation(const FVector& ImpactPoint)
+void ADestructableActor::WhenGetHit_Implementation(const FVector& ImpactPoint,  AActor* AttackedBy)
 {
 	if (bBroken) return;
 	bBroken = true;
