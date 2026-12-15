@@ -76,6 +76,12 @@ void AEcho::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 
 }
 
+float AEcho::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator,AActor* DamageCauser)
+{
+	HandleDamage(DamageAmount);
+	return DamageAmount;
+}
+
 void AEcho::WhenGetHit_Implementation(const FVector& ImpactPoint,  AActor* AttackedBy)
 {
 	Super::WhenGetHit_Implementation(ImpactPoint, AttackedBy);
