@@ -30,10 +30,11 @@ enum EDeathposes
 UENUM(BlueprintType)
 enum class EEnemyActionState : uint8
 {
+	EAS_NoState UMETA(DisplayName = "NoState"),
 	EAS_Dead UMETA(DisplayName = "Dead"),
 	EAS_Patroling UMETA(DisplayName = "Patroling"),
 	EAS_Chasing UMETA(DisplayName = "Chasing"),
 	EAS_Attacking UMETA(DisplayName = "Attacking"),
-	EAS_Engaged UMETA(DisplayName = "Engaged"),
-	EAS_NoState UMETA(DisplayName = "NoState")
+	EAS_Engaged UMETA(DisplayName = "Engaged")
+	
 };

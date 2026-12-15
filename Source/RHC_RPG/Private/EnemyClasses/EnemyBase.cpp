@@ -241,6 +241,9 @@ void AEnemyBase::WhenGetHit_Implementation(const FVector& ImpactPoint,  AActor* 
 	Super::WhenGetHit_Implementation(ImpactPoint, AttackedBy);
 	if (!IsDead())ShowHealthBar();
 	ClearPatrolTimer();
+	ClearAttackTimer();
+	StopAttackMontage();
+	SetBladeCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
 //Taking Damage When Hit
@@ -250,7 +253,14 @@ float AEnemyBase::TakeDamage(float DamageAmount, struct FDamageEvent const& Dama
 	// Don't re-engage if this hit killed us (TakeDamage runs before WhenGetHit/OnDeath)
 	if (IsDead() || !Attributes || !Attributes->IsAlive()) return DamageAmount;
 	AttackTarget = EventInstigator ? EventInstigator->GetPawn() : nullptr;
-	ChasePlayer();
+	if (IsInAttackRange())
+	{
+		EnemyState=EEnemyActionState::EAS_Attacking;
+	}
+	else if (IsOutsideAttackRange())
+	{
+		ChasePlayer();
+	}
 	return DamageAmount;
 }
 

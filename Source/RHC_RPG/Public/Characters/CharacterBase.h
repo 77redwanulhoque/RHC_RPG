@@ -38,6 +38,11 @@ protected:
 	virtual void HandleDamage(float DamageAmount);
 	virtual void OnDeath();
 	bool IsAlive();
+	
+	UPROPERTY(BlueprintReadOnly, Category= Combat)
+	AActor* AttackTarget;
+	UPROPERTY(EditAnywhere, Category= Combat)
+	double WarpTargetDistance=75.f;
 
 	/** Hit reaction */
 	void DirectionalHitReact(const FVector& ImpactPoint);
@@ -50,6 +55,11 @@ protected:
 	void PlayMontageSection(UAnimMontage* Montage, const FName& SectionName);
 	virtual int32 PlayAttackMontage();
 	virtual int32 PlayDeathMontage();
+	void StopAttackMontage();
+	UFUNCTION(BlueprintCallable)
+	FVector GetTranslationWarpTarget();
+	UFUNCTION(BlueprintCallable)
+	FVector GetRotationWarpTarget();
 	
 	
 

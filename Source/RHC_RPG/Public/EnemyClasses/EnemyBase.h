@@ -57,9 +57,6 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = Montage)
 	TEnumAsByte<EDeathposes> Deathpose;
 
-	UPROPERTY(BlueprintReadOnly)
-	AActor* AttackTarget;
-
 	/** AI navigation */
 	UPROPERTY()
 	AAIController* EnemyController;
@@ -159,7 +156,7 @@ private:
 	float AttackMin = 0.f;
 
 	UPROPERTY(EditAnywhere, Category = Combat)
-	float AttackMax = 2.f;
+	float AttackMax = 1.f;
 	
 	UPROPERTY(EditAnywhere, Category = Patrol)
 	float PatrolWaitMin = 0.f;

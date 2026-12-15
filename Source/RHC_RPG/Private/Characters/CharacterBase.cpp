@@ -154,6 +154,37 @@ int32 ACharacterBase::PlayDeathMontage()
 	return PlayRandomMontageSection(OnDeathMontage, DeathMontageSectionNames);
 }
 
+void ACharacterBase::StopAttackMontage()
+{
+	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
+	if(AnimInstance)
+	{
+		AnimInstance->Montage_Stop(0.25, AttackMontage);
+	}
+}
+
+FVector ACharacterBase::GetTranslationWarpTarget()
+{
+	if (AttackTarget== nullptr) return FVector();
+	
+	const FVector AttackTargetLocation= AttackTarget->GetActorLocation();
+	const FVector Location = GetActorLocation();
+	
+	FVector TargetToMe =  (Location-AttackTargetLocation).GetSafeNormal();
+	TargetToMe*=WarpTargetDistance;
+	
+	return AttackTargetLocation + TargetToMe;
+}
+
+FVector ACharacterBase::GetRotationWarpTarget()
+{
+	if (AttackTarget)
+	{
+		return AttackTarget->GetActorLocation();
+	}
+	return FVector();
+}
+
 bool ACharacterBase::CanAttack()
 {
 	return false;
