@@ -128,8 +128,11 @@ float AEcho::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEve
 void AEcho::WhenGetHit_Implementation(const FVector& ImpactPoint,  AActor* AttackedBy)
 {
 	Super::WhenGetHit_Implementation(ImpactPoint, AttackedBy);
-	ActionState=ECharacterActionState::EAS_hitReaction;
 	SetBladeCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (IsAlive())
+	{
+		ActionState=ECharacterActionState::EAS_hitReaction;
+	}
 }
 
 void AEcho::MoveForward(float AxisValue)
@@ -269,6 +272,13 @@ void AEcho::FinishedEquipping()
 void AEcho::EndHitReact()
 {
 	ActionState=ECharacterActionState::EAS_UnOccupied;
+}
+
+void AEcho::OnDeath()
+{
+	Super::OnDeath();
+	ActionState=ECharacterActionState::EAS_Dead;
+	DisableMeshCollision();
 }
 
 void AEcho::AttackEnd()

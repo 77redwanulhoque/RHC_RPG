@@ -63,6 +63,7 @@ protected:
 	void FinishedEquipping();
 	UFUNCTION(BlueprintCallable)
 	void EndHitReact();
+	void OnDeath() override;
 	
 	
 	
@@ -108,5 +109,6 @@ private:
 public:
 	FORCEINLINE void SetOverlappedItem(AItem* Item){OverlappedItem = Item;}
 	FORCEINLINE ECharacterStates GetCharacterStates() const {return CharacterStates;}
+	FORCEINLINE ECharacterActionState GetActionState() const {return ActionState;}
 
 };

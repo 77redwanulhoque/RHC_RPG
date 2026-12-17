@@ -16,7 +16,7 @@ enum class ECharacterActionState : uint8
 	EAS_hitReaction UMETA(DisplayName = "HitReaction"),
 	EAS_Attacking UMETA(DisplayName = "Attacking"),
 	EAS_Equipping UMETA(DisplayName = "Equipping"),
-
+	EAS_Dead UMETA(DisplayName = "Dead")
 };
 UENUM(BlueprintType)
 enum EDeathposes 

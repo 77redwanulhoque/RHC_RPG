@@ -30,4 +30,10 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category=Movement)
 	ECharacterStates CharacterStates;
 	
+	UPROPERTY(BlueprintReadOnly, Category=ActionState)
+	ECharacterActionState CharacterActionStates;
+
+	UPROPERTY(BlueprintReadOnly, Category=ActionState)
+	TEnumAsByte<EDeathposes> Deathpose;
+
 };

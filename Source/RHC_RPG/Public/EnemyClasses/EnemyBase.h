@@ -39,8 +39,6 @@ protected:
 	virtual void HandleDamage(float DamageAmount) override;
 	virtual void OnDeath() override;
 	
-	/** Montage PLay */
-	virtual int32 PlayDeathMontage() override;
 
 	/** AI navigation */
 	void CheckAttackTarget();
@@ -53,9 +51,7 @@ protected:
 	UFUNCTION()
 	void OnTargetPerceived(AActor* SensedActor, FAIStimulus Stimulus);
 
-	/** Read by the Anim Blueprint */
-	UPROPERTY(BlueprintReadOnly, Category = Montage)
-	TEnumAsByte<EDeathposes> Deathpose;
+	
 
 	/** AI navigation */
 	UPROPERTY()

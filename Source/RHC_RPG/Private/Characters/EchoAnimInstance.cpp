@@ -27,5 +27,7 @@ void UEchoAnimInstance::NativeUpdateAnimation(float DeltaTime)
 		GroundSpeed=UKismetMathLibrary::VSizeXY(EchoCharacterMovement->Velocity);
 		bIsFalling=EchoCharacterMovement->IsFalling();
 		CharacterStates=EchoCharacter->GetCharacterStates();
+		CharacterActionStates=EchoCharacter->GetActionState();
+		Deathpose=EchoCharacter->GetDeathpose();
 	}
 }

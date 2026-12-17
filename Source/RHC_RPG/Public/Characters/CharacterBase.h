@@ -5,7 +5,9 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "Interfaces/OnHitInterface.h"
+#include "CharacterTypes.h"
 #include "CharacterBase.generated.h"
+
 
 class AWeapon;
 class UAnimMontage;
@@ -25,10 +27,13 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void SetBladeCollisionEnabled(ECollisionEnabled::Type CollisionType);
 
+	FORCEINLINE TEnumAsByte<EDeathposes> GetDeathpose() const { return Deathpose; }
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void WhenGetHit_Implementation(const FVector& ImpactPoint,  AActor* AttackedBy) override;
 	void DisableCapsule();
+	void DisableMeshCollision();
 
 	/** Combat */
 	virtual void Attack();
@@ -60,6 +65,10 @@ protected:
 	FVector GetTranslationWarpTarget();
 	UFUNCTION(BlueprintCallable)
 	FVector GetRotationWarpTarget();
+	
+	/** Read by the Anim Blueprint */
+	UPROPERTY(BlueprintReadOnly, Category = Montage)
+	TEnumAsByte<EDeathposes> Deathpose;
 	
 	
 

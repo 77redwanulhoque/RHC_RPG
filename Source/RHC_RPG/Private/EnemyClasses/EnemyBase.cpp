@@ -140,9 +140,9 @@ void AEnemyBase::CheckPatrolTarget()
 
 void AEnemyBase::OnDeath()
 {
+	Super::OnDeath();
 	EnemyState=EEnemyActionState::EAS_Dead;
 	ClearAttackTimer();
-	PlayDeathMontage();
 	DisableCapsule();
 	SetLifeSpan(LifeSpan);
 	HideHealthBar();
@@ -150,16 +150,6 @@ void AEnemyBase::OnDeath()
 
 }
 
-int32 AEnemyBase::PlayDeathMontage()
-{
-	const int32 selection = Super::PlayDeathMontage();
-	TEnumAsByte<EDeathposes>Pose(selection);
-	if (Pose<EDeathposes::EDP_MAX)
-	{
-		Deathpose = Pose;
-	}
-	return selection;
-}
 
 bool AEnemyBase::IsInTargetRange(AActor* TargetActor, double RangeRadius)
 {
@@ -356,6 +346,7 @@ void AEnemyBase::ClearPatrolTimer()
 void AEnemyBase::Attack()
 {
 	Super::Attack();
+	if (AttackTarget == nullptr) return;
 	EnemyState = EEnemyActionState::EAS_Engaged; // attack montage is playing
 	PlayAttackMontage();
 }

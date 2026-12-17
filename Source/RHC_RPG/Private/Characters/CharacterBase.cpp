@@ -4,6 +4,7 @@
 #include "Characters/CharacterBase.h"
 
 #include "NiagaraFunctionLibrary.h"
+#include "Characters/CharacterTypes.h"
 #include "Components/BoxComponent.h"
 #include "Items/Weapons/Weapon.h"
 #include "Components/AttributeComponent.h"
@@ -40,12 +41,23 @@ void ACharacterBase::DisableCapsule()
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
+void ACharacterBase::DisableMeshCollision()
+{
+	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+}
+
 void ACharacterBase::Attack()
 {
+	if (AttackTarget && AttackTarget->ActorHasTag(FName("Dead")))
+	{
+		AttackTarget = nullptr;
+	}
 }
 
 void ACharacterBase::OnDeath()
 {
+	Tags.Add(FName("Dead"));
+	PlayDeathMontage();
 }
 
 bool ACharacterBase::IsAlive()
@@ -151,7 +163,13 @@ int32 ACharacterBase::PlayAttackMontage()
 
 int32 ACharacterBase::PlayDeathMontage()
 {
-	return PlayRandomMontageSection(OnDeathMontage, DeathMontageSectionNames);
+	const int32 selection = PlayRandomMontageSection(OnDeathMontage, DeathMontageSectionNames);
+	TEnumAsByte<EDeathposes>Pose(selection);
+	if (Pose<EDeathposes::EDP_MAX)
+	{
+		Deathpose = Pose;
+	}
+	return selection;
 }
 
 void ACharacterBase::StopAttackMontage()
