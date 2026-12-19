@@ -5,12 +5,14 @@
 #include "CoreMinimal.h"
 #include "Characters/CharacterBase.h"
 #include "Characters/CharacterTypes.h"
+#include "interfaces/PickupInterface.h"
 #include "Echo.generated.h"
 
 class USpringArmComponent;
 class UCameraComponent;
 class USkeletalMeshComponent;
 class UGroomComponent;
+class ASoul;
 
 class AItem;
 class UAnimMontage;
@@ -18,7 +20,7 @@ class UAnimMontage;
 
 
 UCLASS()
-class RHC_RPG_API AEcho : public ACharacterBase
+class RHC_RPG_API AEcho : public ACharacterBase, public IPickupInterface
 {
 	GENERATED_BODY()
 
@@ -29,8 +31,10 @@ public:
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 	
-	/** IOnHitInterface / damage */
+	/** Interface */
 	virtual void WhenGetHit_Implementation(const FVector& ImpactPoint,  AActor* AttackedBy) override;
+	virtual void SetOverlappingItem(class AItem* Item) override;
+	virtual void AddSoul(class ASoul* Soul)override;
 
 	
 
@@ -107,7 +111,7 @@ private:
 
 	
 public:
-	FORCEINLINE void SetOverlappedItem(AItem* Item){OverlappedItem = Item;}
+	
 	FORCEINLINE ECharacterStates GetCharacterStates() const {return CharacterStates;}
 	FORCEINLINE ECharacterActionState GetActionState() const {return ActionState;}
 

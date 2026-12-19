@@ -121,9 +121,9 @@ void AWeapon::DisableSphereCollision()
 
 void AWeapon::DisableEmbers()
 {
-	if (NSEmbers)
+	if (NSItemAffects)
 	{
-		NSEmbers->Deactivate();
+		NSItemAffects->Deactivate();
 	}
 }
 bool AWeapon::ActorIsSameType(AActor* OtherActor) const

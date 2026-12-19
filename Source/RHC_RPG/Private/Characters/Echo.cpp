@@ -135,6 +135,17 @@ void AEcho::WhenGetHit_Implementation(const FVector& ImpactPoint,  AActor* Attac
 	}
 }
 
+void AEcho::SetOverlappingItem(class AItem* Item)
+{
+	OverlappedItem=Item;
+}
+
+void AEcho::AddSoul(class ASoul* Soul)
+{
+	IPickupInterface::AddSoul(Soul);
+	UE_LOG(LogTemp, Warning, TEXT("Adding Soul"));
+}
+
 void AEcho::MoveForward(float AxisValue)
 {
 	if (ActionState!=ECharacterActionState::EAS_UnOccupied) return;

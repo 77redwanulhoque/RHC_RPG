@@ -22,8 +22,8 @@ AItem::AItem(const FObjectInitializer& ObjectInitializer)
 	Sphere = CreateDefaultSubobject<USphereComponent>(TEXT("Sphere"));
 	Sphere->SetupAttachment(GetRootComponent());
 	
-	NSEmbers=CreateDefaultSubobject<UNiagaraComponent>(TEXT("NiagaraComponent"));
-	NSEmbers->SetupAttachment(GetRootComponent());
+	NSItemAffects=CreateDefaultSubobject<UNiagaraComponent>(TEXT("NiagaraComponent"));
+	NSItemAffects->SetupAttachment(GetRootComponent());
 }
 
 void AItem::BeginPlay()
@@ -48,21 +48,22 @@ float AItem::TransformedCos()
 void AItem::OnSphereOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
 
-	AEcho* EchoCharacter = Cast<AEcho>(OtherActor);
-	if (EchoCharacter)
+	IPickupInterface* PickUpInterface = Cast<IPickupInterface>(OtherActor);
+	if (PickUpInterface)
 	{
-		EchoCharacter->SetOverlappedItem(this);
+		PickUpInterface->SetOverlappingItem(this);
 	}
+	
 }
 
 void AItem::OnSphereEndOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,UPrimitiveComponent* OtherComp, int32 OtherBodyIndex)
 {
 	if (GEngine)
 	{
-		AEcho* EchoCharacter = Cast<AEcho>(OtherActor);
-		if (EchoCharacter)
+		IPickupInterface* PickUpInterface = Cast<IPickupInterface>(OtherActor);
+		if (PickUpInterface)
 		{
-			EchoCharacter->SetOverlappedItem(nullptr);
+			PickUpInterface->SetOverlappingItem(nullptr);
 		}
 	}
 }
