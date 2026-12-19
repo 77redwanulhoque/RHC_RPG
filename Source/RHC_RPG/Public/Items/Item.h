@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "NiagaraComponent.h"
+#include "Interfaces/PickupInterface.h"
 #include "Item.generated.h"
 
 
@@ -53,7 +54,7 @@ protected:
 	USphereComponent* Sphere;
 	
 	UPROPERTY(EditAnywhere)
-	class UNiagaraComponent* NSEmbers;
+	class UNiagaraComponent* NSItemAffects;
 	
 	
 	
