@@ -35,6 +35,16 @@ bool UAttributeComponent::IsAlive()
 	return CurrentHealth>0;
 }
 
+void UAttributeComponent::AddSouls(int32 SoulCount)
+{
+	Soul+=SoulCount;
+}
+
+void UAttributeComponent::AddGolds(int32 GoldCount)
+{
+	Gold+=GoldCount;
+}
+
 
 void UAttributeComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {

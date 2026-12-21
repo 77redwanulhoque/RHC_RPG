@@ -2,22 +2,19 @@
 
 
 #include "Items/Redwards/Rewards.h"
-#include "Characters/Echo.h"
+
 #include "Kismet/GameplayStatics.h"
 #include "Components/SphereComponent.h"
+#include "Interfaces/PickupInterface.h"
 
 void ARewards::OnSphereOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,
 	UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
-	AEcho* EchoCharacter = Cast<AEcho>(OtherActor);
-	if (EchoCharacter)
+	IPickupInterface* PickUpInterface = Cast<IPickupInterface>(OtherActor);
+	if (PickUpInterface)
 	{
-		
+		PickUpInterface->AddGold(this);
+		SpawnPickupSound();
 		Destroy();
-		if (PickupSound)
-		{
-			UGameplayStatics::PlaySoundAtLocation(this, PickupSound, GetActorLocation());
-		}
-		
 	}
 }

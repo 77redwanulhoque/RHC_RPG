@@ -28,9 +28,18 @@ private:
 	UPROPERTY(EditAnywhere)
 	float CurrentHealth= 100.f;
 	
+	UPROPERTY(EditAnywhere)
+	int32 Gold;
+	UPROPERTY(EditAnywhere)
+	int32 Soul;
+	
 public:
 	void ReceiveDamage(float Damage);
 	float GetHealthPercentage();
 	bool IsAlive();
+	void AddSouls(int32 SoulCount);
+	void AddGolds(int32 GoldCount);
+	FORCEINLINE int32 GetGold() const { return Gold; }
+	FORCEINLINE int32 GetSoul() const { return Soul; }
 		
 };

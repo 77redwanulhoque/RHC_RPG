@@ -13,7 +13,7 @@ class UCameraComponent;
 class USkeletalMeshComponent;
 class UGroomComponent;
 class ASoul;
-
+class ARewards;
 class AItem;
 class UAnimMontage;
 
@@ -35,6 +35,7 @@ public:
 	virtual void WhenGetHit_Implementation(const FVector& ImpactPoint,  AActor* AttackedBy) override;
 	virtual void SetOverlappingItem(class AItem* Item) override;
 	virtual void AddSoul(class ASoul* Soul)override;
+	virtual void AddGold(class ARewards* Reward)override;
 
 	
 

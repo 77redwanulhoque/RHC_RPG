@@ -11,7 +11,9 @@ void ASoul::OnSphereOverlap(UPrimitiveComponent* OverlappedComponent, AActor* Ot
 	IPickupInterface* PickUpInterface = Cast<IPickupInterface>(OtherActor);
 	if (PickUpInterface)
 	{
-		PickUpInterface->SetOverlappingItem(this);
+		PickUpInterface->AddSoul(this);
+		SpawnPickupEffect();
+		SpawnPickupSound();
+		Destroy();
 	}
-	Destroy();
 }

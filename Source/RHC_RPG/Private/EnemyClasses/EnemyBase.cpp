@@ -12,6 +12,7 @@
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISenseConfig_Sight.h"
 #include "Items/Weapons/Weapon.h"
+#include "Items/Soul.h"
 
 AEnemyBase::AEnemyBase()
 {
@@ -138,6 +139,17 @@ void AEnemyBase::CheckPatrolTarget()
 	}
 }
 
+void AEnemyBase::SpawnSoul()
+{
+	UWorld* World = GetWorld();
+	if (World && SoulClass && Attributes)
+	{
+		const FVector SpawnLocation = GetActorLocation() + FVector(0, 0, -75.f);
+		ASoul* SpawnedSoul=World->SpawnActor<ASoul>(SoulClass,SpawnLocation,GetActorRotation());
+		SpawnedSoul->SetSoulCount(Attributes->GetSoul());
+	}
+}
+
 void AEnemyBase::OnDeath()
 {
 	Super::OnDeath();
@@ -147,6 +159,7 @@ void AEnemyBase::OnDeath()
 	SetLifeSpan(LifeSpan);
 	HideHealthBar();
 	SetBladeCollisionEnabled(ECollisionEnabled::NoCollision);
+	SpawnSoul();
 
 }
 

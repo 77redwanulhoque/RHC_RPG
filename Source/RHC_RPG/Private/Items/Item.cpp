@@ -5,6 +5,8 @@
 #include "RHC_RPG/DebugMacros.h"
 #include "Components/SphereComponent.h"
 #include "Characters/Echo.h"
+#include "kismet/GameplayStatics.h"
+#include "NiagaraFunctionLibrary.h"
 
 // Sets default values
 
@@ -52,6 +54,23 @@ void AItem::OnSphereOverlap(UPrimitiveComponent* OverlappedComponent, AActor* Ot
 	if (PickUpInterface)
 	{
 		PickUpInterface->SetOverlappingItem(this);
+	}
+
+}
+
+void AItem::SpawnPickupEffect()
+{
+	if (PickupEffect)
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, PickupEffect, GetActorLocation(), GetActorRotation());
+	}
+}
+
+void AItem::SpawnPickupSound()
+{
+	if (PickupSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, PickupSound, GetActorLocation());
 	}
 	
 }

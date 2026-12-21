@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Characters/CharacterBase.h"
 #include "Characters/CharacterTypes.h"
+#include "Items/Soul.h"
 #include "Perception/AIPerceptionTypes.h"
 #include "EnemyBase.generated.h"
 
@@ -38,6 +39,7 @@ protected:
 	virtual bool CanAttack() override;
 	virtual void HandleDamage(float DamageAmount) override;
 	virtual void OnDeath() override;
+	void SpawnSoul();
 	
 
 	/** AI navigation */
@@ -159,4 +161,8 @@ private:
 	
 	UPROPERTY(EditAnywhere, Category = Patrol)
 	float PatrolWaitMax = 3.f;
+	
+	/** SoulSpawn */
+	UPROPERTY(EditAnywhere)
+	TSubclassOf<ASoul> SoulClass;
 };

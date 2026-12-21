@@ -23,4 +23,5 @@ class RHC_RPG_API IPickupInterface
 public:
 	virtual void SetOverlappingItem(class AItem* Item);
 	virtual void AddSoul(class ASoul* Soul);;
+	virtual void AddGold(class ARewards* Rewards);
 };

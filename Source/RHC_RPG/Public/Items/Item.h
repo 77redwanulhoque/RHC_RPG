@@ -55,8 +55,18 @@ protected:
 	
 	UPROPERTY(EditAnywhere)
 	class UNiagaraComponent* NSItemAffects;
+
+	virtual void SpawnPickupEffect();
+	virtual void SpawnPickupSound();
+
+	UPROPERTY(EditAnywhere)
+	class UNiagaraSystem* PickupEffect;
+	
+	UPROPERTY(EditAnywhere)
+	class USoundBase* PickupSound;
 	
 	
+
 	
 private:
 	

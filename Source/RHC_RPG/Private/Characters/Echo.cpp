@@ -17,6 +17,8 @@
 #include "HUD/GameHUD.h"
 #include "HUD/CharacterOverlay.h"
 #include "Components/AttributeComponent.h"
+#include "items/Soul.h"
+#include "items/Redwards/Rewards.h"
 
 
 // Sets default values
@@ -142,9 +144,22 @@ void AEcho::SetOverlappingItem(class AItem* Item)
 
 void AEcho::AddSoul(class ASoul* Soul)
 {
-	IPickupInterface::AddSoul(Soul);
-	UE_LOG(LogTemp, Warning, TEXT("Adding Soul"));
+	if (Attributes && CharacterOverlay)
+	{
+		Attributes->AddSouls(Soul->GetSoulCount());
+		CharacterOverlay->SetSoulCount(Attributes->GetSoul());
+	}
 }
+
+void AEcho::AddGold(class ARewards* Reward)
+{
+	if (Attributes && CharacterOverlay)
+	{
+		Attributes->AddGolds(Reward->GetGold());
+		CharacterOverlay->SetGoldCount(Attributes->GetGold());
+	}
+}
+
 
 void AEcho::MoveForward(float AxisValue)
 {

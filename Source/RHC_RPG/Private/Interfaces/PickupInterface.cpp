@@ -11,3 +11,7 @@ void IPickupInterface::SetOverlappingItem(class AItem* Item)
 void IPickupInterface::AddSoul(class ASoul* Soul)
 {
 }
+
+void IPickupInterface::AddGold(class ARewards* Rewards)
+{
+}
