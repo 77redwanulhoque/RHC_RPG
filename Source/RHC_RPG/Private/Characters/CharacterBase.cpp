@@ -65,6 +65,11 @@ bool ACharacterBase::IsAlive()
 	return Attributes && Attributes->IsAlive();
 }
 
+void ACharacterBase::DodgeEnd()
+{
+	
+}
+
 void ACharacterBase::AttackEnd()
 {
 }
@@ -170,6 +175,11 @@ int32 ACharacterBase::PlayDeathMontage()
 		Deathpose = Pose;
 	}
 	return selection;
+}
+
+void ACharacterBase::PlayDodgeMontage()
+{
+	PlayMontageSection(DodgeMontage, FName("Default"));
 }
 
 void ACharacterBase::StopAttackMontage()

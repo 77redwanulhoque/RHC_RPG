@@ -50,10 +50,12 @@ protected:
 	void LookUp(float AxisValue);
 	void EKeyPressed();
 	virtual void Attack() override;
+	void Dodge();
 	
 	//Play  Attack Montage Function
 	virtual void AttackEnd() override;
 	virtual bool CanAttack() override;
+	virtual void DodgeEnd() override;
 	
 	//Play  Equip Montage Function
 	void PlayEquipMontage( const FName& SectionName);

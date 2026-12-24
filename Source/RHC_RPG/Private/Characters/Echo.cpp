@@ -113,6 +113,7 @@ void AEcho::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	PlayerInputComponent->BindAction(FName("Jump"), IE_Pressed, this, &AEcho::Jump);
 	PlayerInputComponent->BindAction(FName("Equip"),IE_Pressed,this,&AEcho::EKeyPressed );
 	PlayerInputComponent->BindAction(FName("Attack"),IE_Pressed,this,&AEcho::Attack );
+	PlayerInputComponent->BindAction(FName("Dodge"),IE_Pressed,this,&AEcho::Dodge);
 
 }
 
@@ -235,6 +236,12 @@ bool AEcho::CanAttack()
 	return ActionState==ECharacterActionState::EAS_UnOccupied && CharacterStates!=ECharacterStates::ECS_Unequipped;	
 }
 
+void AEcho::DodgeEnd()
+{
+	Super::DodgeEnd();
+	ActionState=ECharacterActionState::EAS_UnOccupied;
+}
+
 void AEcho::Attack()
 {
 	Super::Attack();
@@ -243,6 +250,13 @@ void AEcho::Attack()
 		PlayAttackMontage();
 		ActionState=ECharacterActionState::EAS_Attacking;
 	}
+}
+
+void AEcho::Dodge()
+{
+	if (ActionState!=ECharacterActionState::EAS_UnOccupied) return;
+	PlayDodgeMontage();
+	ActionState=ECharacterActionState::EAS_Dodging;
 }
 
 bool AEcho::CanUnequip()

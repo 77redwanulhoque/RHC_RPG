@@ -43,6 +43,8 @@ protected:
 	virtual void HandleDamage(float DamageAmount);
 	virtual void OnDeath();
 	bool IsAlive();
+	UFUNCTION(BlueprintCallable)
+	virtual void DodgeEnd();
 	
 	UPROPERTY(BlueprintReadOnly, Category= Combat)
 	AActor* AttackTarget;
@@ -60,6 +62,7 @@ protected:
 	void PlayMontageSection(UAnimMontage* Montage, const FName& SectionName);
 	virtual int32 PlayAttackMontage();
 	virtual int32 PlayDeathMontage();
+	virtual void PlayDodgeMontage();
 	void StopAttackMontage();
 	UFUNCTION(BlueprintCallable)
 	FVector GetTranslationWarpTarget();
@@ -89,6 +92,9 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = Montage)
 	UAnimMontage* OnDeathMontage;
+	
+	UPROPERTY(EditDefaultsOnly, Category = Montage)
+	UAnimMontage* DodgeMontage;
 	
 	UPROPERTY(EditDefaultsOnly, Category = Montage)
 	TArray<FName> AttackMontageSectionNames;
